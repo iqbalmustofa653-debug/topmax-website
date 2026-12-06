@@ -1318,7 +1318,7 @@ function mkDailyChart(sales){
   for (i = 0; i < D; i++) daily.push(0);
   sales.forEach(function(s){ var d = parseInt(String(s.date).slice(8, 10), 10); if (d >= 1 && d <= D) daily[d - 1] += (+s.price || 0); });
   var max = Math.max.apply(null, daily.concat([1]));
-  var W = 520, H = 200, pl = 46, pr = 10, pt = 14, pb = 26, pw = W - pl - pr, ph = H - pt - pb;
+  var W = 520, H = 208, pl = 48, pr = 14, pt = 16, pb = 30, pw = W - pl - pr, ph = H - pt - pb;
   function X(d){ return pl + (d - 1) / (D - 1) * pw; }
   function Y(v){ return pt + ph - (v / max) * ph; }
   var grid = [0, 0.5, 1].map(function(f){
@@ -1344,7 +1344,7 @@ function mkAccumChart(sales, target){
   var cumToday = cum[todayD - 1] || 0;
   var projEnd = todayD > 0 ? cumToday / todayD * D : 0;
   var max = Math.max(target, projEnd, cumToday, 1) * 1.04;
-  var W = 520, H = 200, pl = 46, pr = 10, pt = 14, pb = 26, pw = W - pl - pr, ph = H - pt - pb;
+  var W = 520, H = 216, pl = 48, pr = 16, pt = 24, pb = 34, pw = W - pl - pr, ph = H - pt - pb;
   function X(d){ return pl + (d - 1) / (D - 1) * pw; }
   function Y(v){ return pt + ph - (v / max) * ph; }
   var grid = [0, 0.5, 1].map(function(f){
@@ -1354,14 +1354,19 @@ function mkAccumChart(sales, target){
   }).join("");
   var cumPts = [];
   for (i = 1; i <= todayD; i++) cumPts.push(X(i).toFixed(1) + "," + Y(cum[i - 1]).toFixed(1));
+  /* Label proyeksi di atas ujung garis proyeksi; bila nilainya kebetulan
+     dekat dengan target, geser ke bawah ujung garis supaya tidak menabrak
+     label target. */
+  var projLabelY = Y(projEnd) - 8;
+  if (Math.abs(projLabelY - (Y(target) - 10)) < 15) projLabelY = Y(projEnd) + 16;
   var xl = [1, 6, 11, 16, 21, 26, D].filter(function(d, i2, a){ return a.indexOf(d) === i2; }).map(function(d){
     return '<text x="' + X(d) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#7d838d">' + d + "</text>";
   }).join("");
   return '<svg class="chart-wrap" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Grafik akumulasi omzet dibanding target">' + grid +
     '<line x1="' + pl + '" y1="' + Y(target) + '" x2="' + (W - pr) + '" y2="' + Y(target) + '" stroke="#1e9e57" stroke-width="1.6" stroke-dasharray="5 4"/>' +
-    '<text x="' + (W - pr) + '" y="' + (Y(target) - 6) + '" text-anchor="end" font-size="11" font-weight="700" fill="#1e9e57">Target ' + jtFmt(target) + "</text>" +
+    '<text x="' + (W - pr) + '" y="' + (Y(target) - 10) + '" text-anchor="end" font-size="11" font-weight="700" fill="#1e9e57">Target ' + jtFmt(target) + "</text>" +
     '<line x1="' + X(todayD) + '" y1="' + Y(cumToday) + '" x2="' + X(D) + '" y2="' + Y(projEnd) + '" stroke="#e07b00" stroke-width="1.8" stroke-dasharray="2 4"/>' +
-    '<text x="' + (W - pr) + '" y="' + (Y(projEnd) + 14) + '" text-anchor="end" font-size="11" font-weight="700" fill="#e07b00">proyeksi ' + jtFmt(projEnd) + "</text>" +
+    '<text x="' + (W - pr) + '" y="' + projLabelY + '" text-anchor="end" font-size="11" font-weight="700" fill="#e07b00">proyeksi ' + jtFmt(projEnd) + "</text>" +
     '<polyline points="' + cumPts.join(" ") + '" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>' + xl + "</svg>";
 }
 
@@ -1504,15 +1509,13 @@ function buildMkHome(){
     "</div></form></div>";
 
   var mkRooms = {
-    target: targetCard + akum,
+    target: targetCard + akum + omzet,
     konten: tugas,
-    penjualan: catat + omzet,
     live: liveCard,
-    prospek: prospek,
     affiliate: aff,
     akun: gantiPin
   };
-  var mkNav = roomNav([["target","Target"],["konten","Konten"],["penjualan","Penjualan"],["live","Live"],["prospek","Prospek"],["affiliate","Affiliate"],["akun","Akun & PIN"]], mkRoom, "mroom");
+  var mkNav = roomNav([["target","Target"],["konten","Konten"],["live","Live"],["affiliate","Affiliate"],["akun","Akun & PIN"]], mkRoom, "mroom");
   return '<div class="mk-dash">' + mkNav + (mkRooms[mkRoom] || mkRooms.target) + "</div>";
 }
 
@@ -1832,11 +1835,9 @@ function buildOwnerHome(){
     target: kpis + '<div class="mk-grid">' + proyeksi + motmCard + "</div>" + leaderboard + charts,
     konten: kalender + kontenVs + ttCard,
     live: liveCard,
-    prospek: funnel + prCard,
-    affiliate: affCard,
-    penjualan: riwayat
+    affiliate: affCard
   };
-  var owNav = roomNav([["target","Target"],["konten","Konten"],["live","Live"],["prospek","Prospek"],["affiliate","Affiliate"],["penjualan","Penjualan"]], ownerRoom, "oroom");
+  var owNav = roomNav([["target","Target"],["konten","Konten"],["live","Live"],["affiliate","Affiliate"]], ownerRoom, "oroom");
   return owNav + (owRooms[ownerRoom] || owRooms.target);
 }
 

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=1280" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Topmax Car Indonesia — Jual Mobil Bekas Kediri | Showroom Mobil Premium</title>
@@ -113,7 +113,7 @@
   .dash-hero h2{color:#fff;font-size:clamp(20px,3vw,26px);font-weight:900;line-height:1.1;text-transform:uppercase;position:relative;z-index:1}
   .dash-hero h2 em{font-style:normal;color:#eec95f}
   .dash-hero p{color:var(--on-dark-2);margin:6px 0 0;font-size:14.5px;position:relative;z-index:1}
-  @media (max-width:560px){.dash-logo{height:58px}.login-logo{height:80px}.dash-hero{padding:18px;gap:14px}.dash-hero-logo{height:82px}.brand-logo{height:60px}.foot-logo{height:74px}}
+  
   .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--on-dark)}
   .brand-mark{width:42px;height:42px;border:2px solid var(--gold);display:grid;place-items:center;font-family:"Archivo";font-weight:900;font-size:20px;color:var(--gold);border-radius:9px;flex:none}
   .brand-name{font-family:"Archivo";font-weight:900;font-size:19px;line-height:1.05;text-transform:uppercase}
@@ -134,37 +134,10 @@
   .btn-sm{padding:7px 14px;font-size:13.5px;min-height:2.25rem;border-radius:8px}
   .burger{display:none!important;margin-left:auto;background:none;border:0;color:var(--ink);cursor:pointer;padding:8px}
   .navlinks .btn-login{display:none}
-  /* HP = layout desktop yang sama (tanpa hamburger, tanpa menu lipat):
-     header menjadi dua baris — baris pertama logo + tombol Masuk Dashboard,
-     baris kedua semua tautan navigasi selebar layar, tampil utuh tanpa
-     terpotong dan tanpa perlu digeser. */
-  @media (max-width:860px){
-    .wrap{padding:0 12px}
-    .topbar-in{gap:2px 8px;padding:8px 0 4px;flex-wrap:wrap}
-    .brand-logo{height:44px}
-    /* Di HP teks merek di samping logo disembunyikan — hanya logo yang tampil,
-       blok merek dikunci flex:none supaya tidak menyusut/bertumpuk. */
-    .topbar .brand{flex:none}
-    .topbar .brand>span{display:none}
-    .navlinks{display:flex;gap:0;margin-left:0;overflow:visible;flex-wrap:nowrap;flex:1 1 100%;order:3;justify-content:space-between}
-    .navlinks a{font-size:11.5px;padding:7px 4px;white-space:nowrap}
-    .topbar .btn-login{font-size:11.5px;padding:7px 10px;min-height:2.2rem;white-space:nowrap;flex:none;margin-left:auto}
-    .dash-top-in{gap:8px;padding:8px 0;flex-wrap:nowrap}
-    .dash-logo{height:44px}
-    .user-chip{gap:7px}
-    .user-chip .nm{font-size:12px}
-    .user-chip .rl{font-size:10px}
-    .avatar{width:32px;height:32px;font-size:12px}
-  }
-  /* Layar sangat kecil: logo dan tombol masuk diperkecil lagi, dan tautan
-     navigasi di baris kedua dibuat lebih ramping supaya kelima tautan tetap
-     muat utuh dalam satu baris di lebar HP umum (360–390px). */
-  @media (max-width:560px){
-    .brand-logo{height:38px}
-    .navlinks a{font-size:11px;padding:7px 3px}
-    .topbar .btn-login{font-size:11px;padding:7px 9px}
-    .topbar .btn-login svg{display:none}
-  }
+  /* Tampilan HP = desktop persis: viewport tetap 1280 (lihat meta viewport),
+     semua media query max-width dinonaktifkan — tidak ada layout khusus HP. */
+  
+
 
   /* ---------- Hero ---------- */
   .hero{position:relative;background:var(--dark);color:var(--on-dark);overflow:hidden}
@@ -182,15 +155,7 @@
   .hstat:last-child{border-right:0}
   .hstat b{display:block;font-family:"Archivo";font-size:24px;color:#fff}
   .hstat span{font-size:12.5px;color:var(--on-dark-2);letter-spacing:.06em;text-transform:uppercase}
-  @media (max-width:640px){
-    .hero-in{padding:54px 0 48px}
-    .hero-stats{margin-top:36px;padding-top:20px;display:flex;flex-wrap:nowrap}
-    .hstat{min-width:0;padding-right:12px;margin-right:12px}
-    .hstat:last-child{padding-right:0;margin-right:0}
-    .hstat b{font-size:15px;letter-spacing:-.02em;white-space:nowrap}
-    .hstat span{font-size:9.5px;letter-spacing:.02em;white-space:nowrap}
-    section.blk{padding:48px 0}
-  }
+  
 
   /* ---------- Sections ---------- */
   section.blk{padding:64px 0}
@@ -206,10 +171,10 @@
   .searchbox{margin-left:auto;position:relative}
   .searchbox input{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px 10px 40px;width:240px;font-size:15px}
   .searchbox svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-3)}
-  @media (max-width:640px){.searchbox{margin-left:0;flex:1 1 100%}.searchbox input{width:100%}}
+  
   .grid-cars{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-  @media (max-width:980px){.grid-cars{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:620px){.grid-cars{grid-template-columns:repeat(2,1fr);gap:12px}.car-body{padding:12px}.car-body h3{font-size:15.5px}.car-price .val{font-size:18px}.car-actions{flex-direction:column}}
+  
+  
   .car{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
   .car-photo{position:relative;aspect-ratio:16/10;background:var(--surface-2)}
   .car-photo img{width:100%;height:100%;object-fit:cover}
@@ -230,15 +195,15 @@
 
   /* ---------- Features / steps / faq ---------- */
   .feat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-  @media (max-width:980px){.feat-grid{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:560px){.feat-grid{grid-template-columns:repeat(2,1fr);gap:12px}.feat{padding:16px}}
+  
+  
   .feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
   .feat .ic{width:46px;height:46px;border-radius:11px;background:var(--gold-soft);display:grid;place-items:center;color:var(--gold-strong);margin-bottom:14px}
   .feat h3{font-size:16.5px;font-weight:800;margin-bottom:6px}
   .feat p{margin:0;color:var(--ink-2);font-size:14.5px}
   .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:step}
-  @media (max-width:980px){.steps{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:560px){.steps{grid-template-columns:repeat(2,1fr);gap:12px}.step{padding:16px}}
+  
+  
   .step{padding:22px;border-radius:var(--radius);background:var(--dark);color:var(--on-dark)}
   .step .num{font-family:"Archivo";font-weight:900;font-size:30px;color:var(--gold)}
   @media (prefers-color-scheme: light){.step .num{color:#eec95f}}
@@ -253,7 +218,7 @@
 
   /* ---------- Credit simulator ---------- */
   .sim{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:start}
-  @media (max-width:860px){.sim{gap:12px}.sim-card{padding:16px}.sim-result{padding:18px}}
+  
   .sim-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
   .field{margin-bottom:18px}
   .field label{display:block;font-weight:700;font-size:14px;margin-bottom:7px}
@@ -269,7 +234,7 @@
 
   /* ---------- Location / footer ---------- */
   .loc-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
-  @media (max-width:820px){.loc-grid{gap:12px}.loc-card{padding:16px}}
+  
   .loc-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
   .loc-card h3{font-size:18px;margin-bottom:10px}
   .loc-card p{color:var(--ink-2);margin:0 0 8px}
@@ -282,7 +247,7 @@
   footer a{color:var(--on-dark-2);text-decoration:none;display:block;padding:4px 0;font-size:14.5px}
   footer a:hover{color:#eec95f}
   .foot-bottom{border-top:1px solid rgba(255,255,255,.12);margin-top:30px;padding-top:18px;font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  @media (max-width:640px){.foot-grid{gap:20px}.foot-logo{height:60px}}
+  
 
   /* ---------- Modal ---------- */
   .modal-back{position:fixed;inset:0;background:rgba(8,9,12,.66);z-index:90;display:grid;place-items:end center;padding:0}
@@ -294,7 +259,7 @@
   .modal-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(10,11,14,.8);color:#fff;font-size:18px;cursor:pointer}
   .modal-body{padding:24px}
   .spec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
-  @media (max-width:560px){.spec-grid{grid-template-columns:repeat(2,1fr)}}
+  
   .spec{background:var(--surface-2);border-radius:10px;padding:12px 14px}
   .spec .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:700}
   .spec .v{font-weight:800;font-size:15.5px}
@@ -344,8 +309,8 @@
   .dash-tab.on{background:var(--dark);color:#f4f1e8;border-color:var(--dark)}
   @media (prefers-color-scheme: dark){.dash-tab.on{background:var(--gold);color:#171106;border-color:var(--gold)}}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:22px 0}
-  @media (max-width:980px){.kpis{grid-template-columns:repeat(4,1fr);gap:10px}.kpi{padding:12px}.kpi .v{font-size:19px}}
-  @media (max-width:480px){.kpis{gap:8px}.kpi .k{font-size:10px}.kpi .v{font-size:16px}.kpi .d{font-size:11px}}
+  
+  
   .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
   .kpi .k{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:800}
   .kpi .v{font-family:"Archivo";font-size:clamp(21px,2.6vw,28px);font-weight:900;margin:4px 0 2px}
@@ -355,7 +320,7 @@
   .panel h3{font-size:17.5px;font-weight:800;margin-bottom:4px}
   .panel .p-sub{color:var(--ink-2);font-size:14px;margin-bottom:16px}
   .two-col{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:start}
-  @media (max-width:900px){.two-col{gap:12px}.panel{padding:16px}}
+  
   .prog{height:10px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:8px 0 6px}
   .prog i{display:block;height:100%;background:var(--gold);border-radius:99px}
   table.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
@@ -365,12 +330,7 @@
   /* Tabel selalu tampil seperti di desktop (bukan kartu bertumpuk);
      bila tidak muat, tabel digeser menyamping di dalam wadahnya. */
   .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  @media (max-width:680px){
-    .tbl{font-size:13px;min-width:600px}
-    .tbl th,.tbl td{padding:7px 8px}
-    .mk-card .tbl{min-width:600px}
-    table.cal{min-width:840px}
-  }
+  
   .pill{display:inline-block;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
   .pill-green{background:var(--green-bg);color:var(--green)}
   .pill-amber{background:var(--amber-bg);color:var(--amber)}
@@ -384,7 +344,7 @@
   .task.done label{color:var(--ink-3);text-decoration:line-through}
   .task .t-sub{font-size:13px;color:var(--ink-2)}
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-  @media (max-width:620px){.form-grid{gap:0 10px}}
+  
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:var(--dark);color:#f4f1e8;border:1px solid rgba(238,201,95,.5);padding:13px 20px;border-radius:12px;font-weight:700;font-size:14.5px;z-index:200;transition:transform .3s ease;max-width:92vw;text-align:center}
   .toast.show{transform:translateX(-50%) translateY(0)}
   .chart-wrap{width:100%}
@@ -395,7 +355,7 @@
   /* ---------- Marketing dashboard — gaya Apps Script (terang, kartu putih, tombol biru) ---------- */
   .mk-dash{background:#edf1f8;border-radius:18px;padding:18px;margin-top:20px;color:#171a21;color-scheme:light}
   .mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
-  @media (max-width:860px){.mk-grid{gap:10px}.mk-card{padding:14px 14px}.mk-dash{padding:12px}}
+  
   .mk-card{background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:20px 22px;box-shadow:0 2px 10px rgba(30,45,80,.05);margin-bottom:16px}
   .mk-grid .mk-card{margin-bottom:0}
   .mk-card h3{font-size:16.5px;font-weight:800;color:#171a21;display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:"Archivo",sans-serif}
@@ -440,8 +400,8 @@
 
   /* ---------- Owner dashboard — gaya Apps Script (terang, kartu putih) ---------- */
   .ow-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:16px}
-  @media (max-width:1080px){.ow-kpis{grid-template-columns:repeat(3,1fr)}}
-  @media (max-width:560px){.ow-kpis{grid-template-columns:repeat(3,1fr);gap:8px}.ow-kpi{padding:11px 10px}.ow-kpi .k{font-size:11px}.ow-kpi .v{font-size:17px}}
+  
+  
   .ow-kpi{background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:16px 18px;box-shadow:0 2px 10px rgba(30,45,80,.05)}
   .ow-kpi .k{font-size:13px;color:#5b6472;font-weight:600;line-height:1.35}
   .ow-kpi .v{font-family:"Archivo";font-size:27px;font-weight:900;color:#171a21;margin-top:5px}

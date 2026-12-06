@@ -296,8 +296,8 @@
   .login-card .btn-gold{background:linear-gradient(180deg,#f3d67a,#dcb34a);color:#171106}
   .login-card .btn-gold:hover{background:linear-gradient(180deg,#ffe58a,#eec95f);color:#171106}
   .login-err{background:rgba(179,53,44,.30);color:#ffb4ab;border:1px solid rgba(255,180,171,.38);border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;margin-bottom:14px}
-  .login-note{font-size:13px;color:#c4bba0;margin:14px 0 0}
-  .login-card .back-link{color:#eec95f}
+  .login-card .back-link{color:#eec95f;display:flex;justify-content:center;width:100%;text-align:center}
+  .login-card .back-link.back-tight{margin-top:8px}
   .reg-box{border:1.5px dashed rgba(238,201,95,.38);border-radius:11px;padding:16px;margin-top:12px}
   .aff-item{padding:12px 0;border-bottom:1px dashed var(--line)}
   .aff-item:last-child{border-bottom:0}
@@ -709,7 +709,6 @@
         </div>
         <button type="submit" class="btn btn-dark" id="login-btn" style="width:100%">Masuk ke Dashboard</button>
       </form>
-      <p class="login-note" id="login-note">Menghubungkan ke server Topmax…</p>
       <button class="back-link" data-act="toggleReg">Marketing baru? Daftar akun</button>
       <div id="reg-box" class="reg-box hidden">
         <div id="reg-msg" class="login-err hidden"></div>
@@ -735,8 +734,7 @@
         </div>
         <button class="btn btn-gold" id="reg-btn" style="width:100%" data-act="register">Daftar &amp; Masuk</button>
       </div>
-      <br />
-      <button class="back-link" data-act="public">&larr; Kembali ke website</button>
+      <button class="back-link back-tight" data-act="public">&larr; Kembali ke website</button>
     </div>
   </div>
 </div>
@@ -999,7 +997,6 @@ function ensureNames(){
     api("names").then(function(list){
       namesState = "ok";
       fillNames(list);
-      el("login-note").textContent = "Terhubung ke server Topmax — data dashboard diambil langsung dari spreadsheet.";
     }).catch(function(e){
       if (attempt < 3){
         setTimeout(tryOnce, attempt * 1500);
@@ -1007,7 +1004,6 @@ function ensureNames(){
       }
       namesState = "idle";
       fillNames(FALLBACK_NAMES);
-      el("login-note").textContent = "Server Topmax sedang lambat — daftar nama ditampilkan dari salinan terakhir. Pilih nama Anda; PIN tetap diverifikasi ke server saat login.";
     });
   }
   tryOnce();

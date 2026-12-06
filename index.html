@@ -132,16 +132,39 @@
   .btn-ghost:hover{border-color:var(--gold)}
   .btn-light{background:#fff;color:#14161a}
   .btn-sm{padding:7px 14px;font-size:13.5px;min-height:2.25rem;border-radius:8px}
-  .burger{display:none;margin-left:auto;background:none;border:0;color:var(--ink);cursor:pointer;padding:8px}
+  .burger{display:none!important;margin-left:auto;background:none;border:0;color:var(--ink);cursor:pointer;padding:8px}
+  .navlinks .btn-login{display:none}
+  /* HP = layout desktop yang sama (tanpa hamburger, tanpa menu lipat):
+     header menjadi dua baris — baris pertama logo + tombol Masuk Dashboard,
+     baris kedua semua tautan navigasi selebar layar, tampil utuh tanpa
+     terpotong dan tanpa perlu digeser. */
   @media (max-width:860px){
-    .burger{display:block}
-    .topbar-in>.btn-login{display:none}
-    .navlinks{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:2px;margin-left:0;padding:12px 20px 18px;background:var(--bar-bg);border-bottom:1px solid rgba(255,255,255,.08);box-shadow:0 18px 30px rgba(16,18,22,.35)}
-    .navlinks.open{display:flex}
-    .navlinks a{font-size:15px;padding:12px 8px}
-    .navlinks .btn-login{display:inline-flex;justify-content:center;margin-top:10px;width:100%}
+    .wrap{padding:0 12px}
+    .topbar-in{gap:2px 8px;padding:8px 0 4px;flex-wrap:wrap}
+    .brand-logo{height:44px}
+    /* Di HP teks merek di samping logo disembunyikan — hanya logo yang tampil,
+       blok merek dikunci flex:none supaya tidak menyusut/bertumpuk. */
+    .topbar .brand{flex:none}
+    .topbar .brand>span{display:none}
+    .navlinks{display:flex;gap:0;margin-left:0;overflow:visible;flex-wrap:nowrap;flex:1 1 100%;order:3;justify-content:space-between}
+    .navlinks a{font-size:11.5px;padding:7px 4px;white-space:nowrap}
+    .topbar .btn-login{font-size:11.5px;padding:7px 10px;min-height:2.2rem;white-space:nowrap;flex:none;margin-left:auto}
+    .dash-top-in{gap:8px;padding:8px 0;flex-wrap:nowrap}
+    .dash-logo{height:44px}
+    .user-chip{gap:7px}
+    .user-chip .nm{font-size:12px}
+    .user-chip .rl{font-size:10px}
+    .avatar{width:32px;height:32px;font-size:12px}
   }
-  @media (min-width:861px){.navlinks .btn-login{display:none}}
+  /* Layar sangat kecil: logo dan tombol masuk diperkecil lagi, dan tautan
+     navigasi di baris kedua dibuat lebih ramping supaya kelima tautan tetap
+     muat utuh dalam satu baris di lebar HP umum (360–390px). */
+  @media (max-width:560px){
+    .brand-logo{height:38px}
+    .navlinks a{font-size:11px;padding:7px 3px}
+    .topbar .btn-login{font-size:11px;padding:7px 9px}
+    .topbar .btn-login svg{display:none}
+  }
 
   /* ---------- Hero ---------- */
   .hero{position:relative;background:var(--dark);color:var(--on-dark);overflow:hidden}
@@ -161,9 +184,9 @@
   .hstat span{font-size:12.5px;color:var(--on-dark-2);letter-spacing:.06em;text-transform:uppercase}
   @media (max-width:640px){
     .hero-in{padding:54px 0 48px}
-    .hero-stats{margin-top:36px;padding-top:20px;display:grid;grid-template-columns:auto auto 1fr;column-gap:12px}
-    .hstat{min-width:0;padding-right:12px;margin-right:0}
-    .hstat:last-child{padding-right:0}
+    .hero-stats{margin-top:36px;padding-top:20px;display:flex;flex-wrap:nowrap}
+    .hstat{min-width:0;padding-right:12px;margin-right:12px}
+    .hstat:last-child{padding-right:0;margin-right:0}
     .hstat b{font-size:15px;letter-spacing:-.02em;white-space:nowrap}
     .hstat span{font-size:9.5px;letter-spacing:.02em;white-space:nowrap}
     section.blk{padding:48px 0}
@@ -186,7 +209,7 @@
   @media (max-width:640px){.searchbox{margin-left:0;flex:1 1 100%}.searchbox input{width:100%}}
   .grid-cars{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
   @media (max-width:980px){.grid-cars{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:620px){.grid-cars{grid-template-columns:1fr}}
+  @media (max-width:620px){.grid-cars{grid-template-columns:repeat(2,1fr);gap:12px}.car-body{padding:12px}.car-body h3{font-size:15.5px}.car-price .val{font-size:18px}.car-actions{flex-direction:column}}
   .car{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
   .car-photo{position:relative;aspect-ratio:16/10;background:var(--surface-2)}
   .car-photo img{width:100%;height:100%;object-fit:cover}
@@ -208,14 +231,14 @@
   /* ---------- Features / steps / faq ---------- */
   .feat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
   @media (max-width:980px){.feat-grid{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:560px){.feat-grid{grid-template-columns:1fr}}
+  @media (max-width:560px){.feat-grid{grid-template-columns:repeat(2,1fr);gap:12px}.feat{padding:16px}}
   .feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
   .feat .ic{width:46px;height:46px;border-radius:11px;background:var(--gold-soft);display:grid;place-items:center;color:var(--gold-strong);margin-bottom:14px}
   .feat h3{font-size:16.5px;font-weight:800;margin-bottom:6px}
   .feat p{margin:0;color:var(--ink-2);font-size:14.5px}
   .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:step}
   @media (max-width:980px){.steps{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:560px){.steps{grid-template-columns:1fr}}
+  @media (max-width:560px){.steps{grid-template-columns:repeat(2,1fr);gap:12px}.step{padding:16px}}
   .step{padding:22px;border-radius:var(--radius);background:var(--dark);color:var(--on-dark)}
   .step .num{font-family:"Archivo";font-weight:900;font-size:30px;color:var(--gold)}
   @media (prefers-color-scheme: light){.step .num{color:#eec95f}}
@@ -230,7 +253,7 @@
 
   /* ---------- Credit simulator ---------- */
   .sim{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:start}
-  @media (max-width:860px){.sim{grid-template-columns:1fr}}
+  @media (max-width:860px){.sim{gap:12px}.sim-card{padding:16px}.sim-result{padding:18px}}
   .sim-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
   .field{margin-bottom:18px}
   .field label{display:block;font-weight:700;font-size:14px;margin-bottom:7px}
@@ -246,7 +269,7 @@
 
   /* ---------- Location / footer ---------- */
   .loc-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
-  @media (max-width:820px){.loc-grid{grid-template-columns:1fr}}
+  @media (max-width:820px){.loc-grid{gap:12px}.loc-card{padding:16px}}
   .loc-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
   .loc-card h3{font-size:18px;margin-bottom:10px}
   .loc-card p{color:var(--ink-2);margin:0 0 8px}
@@ -259,7 +282,7 @@
   footer a{color:var(--on-dark-2);text-decoration:none;display:block;padding:4px 0;font-size:14.5px}
   footer a:hover{color:#eec95f}
   .foot-bottom{border-top:1px solid rgba(255,255,255,.12);margin-top:30px;padding-top:18px;font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  @media (max-width:640px){.foot-grid{flex-direction:column;gap:26px}}
+  @media (max-width:640px){.foot-grid{gap:20px}.foot-logo{height:60px}}
 
   /* ---------- Modal ---------- */
   .modal-back{position:fixed;inset:0;background:rgba(8,9,12,.66);z-index:90;display:grid;place-items:end center;padding:0}
@@ -321,8 +344,8 @@
   .dash-tab.on{background:var(--dark);color:#f4f1e8;border-color:var(--dark)}
   @media (prefers-color-scheme: dark){.dash-tab.on{background:var(--gold);color:#171106;border-color:var(--gold)}}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:22px 0}
-  @media (max-width:980px){.kpis{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:480px){.kpis{grid-template-columns:1fr 1fr;gap:10px}}
+  @media (max-width:980px){.kpis{grid-template-columns:repeat(4,1fr);gap:10px}.kpi{padding:12px}.kpi .v{font-size:19px}}
+  @media (max-width:480px){.kpis{gap:8px}.kpi .k{font-size:10px}.kpi .v{font-size:16px}.kpi .d{font-size:11px}}
   .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
   .kpi .k{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:800}
   .kpi .v{font-family:"Archivo";font-size:clamp(21px,2.6vw,28px);font-weight:900;margin:4px 0 2px}
@@ -332,19 +355,21 @@
   .panel h3{font-size:17.5px;font-weight:800;margin-bottom:4px}
   .panel .p-sub{color:var(--ink-2);font-size:14px;margin-bottom:16px}
   .two-col{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:start}
-  @media (max-width:900px){.two-col{grid-template-columns:1fr}}
+  @media (max-width:900px){.two-col{gap:12px}.panel{padding:16px}}
   .prog{height:10px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:8px 0 6px}
   .prog i{display:block;height:100%;background:var(--gold);border-radius:99px}
   table.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
   .tbl th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);padding:9px 10px;border-bottom:2px solid var(--line)}
   .tbl td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
   .tbl tr:last-child td{border-bottom:0}
+  /* Tabel selalu tampil seperti di desktop (bukan kartu bertumpuk);
+     bila tidak muat, tabel digeser menyamping di dalam wadahnya. */
+  .tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   @media (max-width:680px){
-    .tbl thead{display:none}
-    .tbl tr{display:block;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;padding:6px 4px}
-    .tbl td{display:flex;justify-content:space-between;gap:14px;border-bottom:1px dashed var(--line)}
-    .tbl td::before{content:attr(data-l);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);padding-top:2px}
-    .tbl td:last-child{border-bottom:0}
+    .tbl{font-size:13px;min-width:600px}
+    .tbl th,.tbl td{padding:7px 8px}
+    .mk-card .tbl{min-width:600px}
+    table.cal{min-width:840px}
   }
   .pill{display:inline-block;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
   .pill-green{background:var(--green-bg);color:var(--green)}
@@ -359,7 +384,7 @@
   .task.done label{color:var(--ink-3);text-decoration:line-through}
   .task .t-sub{font-size:13px;color:var(--ink-2)}
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-  @media (max-width:620px){.form-grid{grid-template-columns:1fr}}
+  @media (max-width:620px){.form-grid{gap:0 10px}}
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:var(--dark);color:#f4f1e8;border:1px solid rgba(238,201,95,.5);padding:13px 20px;border-radius:12px;font-weight:700;font-size:14.5px;z-index:200;transition:transform .3s ease;max-width:92vw;text-align:center}
   .toast.show{transform:translateX(-50%) translateY(0)}
   .chart-wrap{width:100%}
@@ -370,7 +395,7 @@
   /* ---------- Marketing dashboard — gaya Apps Script (terang, kartu putih, tombol biru) ---------- */
   .mk-dash{background:#edf1f8;border-radius:18px;padding:18px;margin-top:20px;color:#171a21;color-scheme:light}
   .mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
-  @media (max-width:860px){.mk-grid{grid-template-columns:1fr}}
+  @media (max-width:860px){.mk-grid{gap:10px}.mk-card{padding:14px 14px}.mk-dash{padding:12px}}
   .mk-card{background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:20px 22px;box-shadow:0 2px 10px rgba(30,45,80,.05);margin-bottom:16px}
   .mk-grid .mk-card{margin-bottom:0}
   .mk-card h3{font-size:16.5px;font-weight:800;color:#171a21;display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:"Archivo",sans-serif}
@@ -416,7 +441,7 @@
   /* ---------- Owner dashboard — gaya Apps Script (terang, kartu putih) ---------- */
   .ow-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:16px}
   @media (max-width:1080px){.ow-kpis{grid-template-columns:repeat(3,1fr)}}
-  @media (max-width:560px){.ow-kpis{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:560px){.ow-kpis{grid-template-columns:repeat(3,1fr);gap:8px}.ow-kpi{padding:11px 10px}.ow-kpi .k{font-size:11px}.ow-kpi .v{font-size:17px}}
   .ow-kpi{background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:16px 18px;box-shadow:0 2px 10px rgba(30,45,80,.05)}
   .ow-kpi .k{font-size:13px;color:#5b6472;font-weight:600;line-height:1.35}
   .ow-kpi .v{font-family:"Archivo";font-size:27px;font-weight:900;color:#171a21;margin-top:5px}
@@ -450,6 +475,11 @@
   .del-link{background:none;border:0;color:#d92d20;font-weight:700;cursor:pointer;font-size:13.5px;padding:4px 6px;min-height:0}
   .del-link:hover{text-decoration:underline}
   .dm-label{display:block;font-weight:700;font-size:13px;margin-bottom:6px;color:#333a45}
+  /* ---------- Navigasi kamar di dalam tab Ringkasan ---------- */
+  .room-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+  .room-pill{border:1.5px solid #d3dae6;background:#fff;color:#333a45;border-radius:999px;padding:7px 15px;font-weight:800;cursor:pointer;font-size:13.5px;min-height:2.3rem;white-space:nowrap}
+  .room-pill:hover{border-color:#2563eb;color:#2563eb}
+  .room-pill.on{background:#2563eb;color:#fff;border-color:#2563eb}
 </style>
 </head>
 <body>
@@ -763,10 +793,7 @@
           <p>Dashboard internal showroom — pantau penjualan, prospek, konten &amp; affiliate dalam satu tempat.</p>
         </div>
       </div>
-      <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">
-        <div class="dash-tabs" id="dash-tabs" style="flex:1;min-width:240px"></div>
-        <button class="btn btn-ghost btn-sm" id="btn-refresh" style="margin-top:14px" data-act="refresh">Muat Ulang Data</button>
-      </div>
+      <div class="dash-tabs" id="dash-tabs"></div>
       <div id="dash-content"></div>
       <p class="mini-note" id="dash-note">Data live dari spreadsheet Topmax lewat Apps Script.</p>
     </div>
@@ -1088,6 +1115,14 @@ function logout(){
 
 /* ================= DASHBOARD ================= */
 var dashTab = "ringkasan", lastLoaded = null;
+var ownerRoom = "target", mkRoom = "target";
+function roomNav(rooms, cur, act){
+  return '<div class="room-nav" role="tablist">' + rooms.map(function(r){
+    return '<button type="button" class="room-pill' + (cur === r[0] ? " on" : "") + '" data-act="' + act + '" data-arg="' + r[0] + '">' + r[1] + "</button>";
+  }).join("") + "</div>";
+}
+function setOwnerRoom(r){ ownerRoom = r; renderDash(); }
+function setMkRoom(r){ mkRoom = r; renderDash(); }
 function isOwner(){ return !!CRED && CRED.role === "owner"; }
 function mkName(mid){ var m = (LIVE.mk || []).filter(function(x){ return x.id === mid; })[0]; return m ? m.name : "—"; }
 function myRecord(){ return (LIVE.mk || []).filter(function(x){ return CRED && x.id === CRED.cid; })[0] || null; }
@@ -1116,8 +1151,8 @@ function refreshLive(){
   });
 }
 function dashTabsFor(){
-  if (isOwner()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"],["stok","Stok Mobil"]];
-  return [["ringkasan","Ringkasan"],["catat","Catat Penjualan"],["prospek","Prospek Saya"],["stok","Stok Mobil"]];
+  if (isOwner()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"]];
+  return [["ringkasan","Ringkasan"],["catat","Catat Penjualan"],["prospek","Prospek Saya"]];
 }
 function renderDashTabs(){
   el("dash-tabs").innerHTML = dashTabsFor().map(function(t){
@@ -1468,7 +1503,17 @@ function buildMkHome(){
     '<button class="btn-blue" type="submit" id="gp-btn" style="flex:none">Simpan PIN Baru</button>' +
     "</div></form></div>";
 
-  return '<div class="mk-dash"><div class="mk-grid">' + tugas + targetCard + '</div><div class="mk-grid">' + omzet + akum + "</div>" + catat + aff + liveCard + prospek + gantiPin + "</div>";
+  var mkRooms = {
+    target: targetCard + akum,
+    konten: tugas,
+    penjualan: catat + omzet,
+    live: liveCard,
+    prospek: prospek,
+    affiliate: aff,
+    akun: gantiPin
+  };
+  var mkNav = roomNav([["target","Target"],["konten","Konten"],["penjualan","Penjualan"],["live","Live"],["prospek","Prospek"],["affiliate","Affiliate"],["akun","Akun & PIN"]], mkRoom, "mroom");
+  return '<div class="mk-dash">' + mkNav + (mkRooms[mkRoom] || mkRooms.target) + "</div>";
 }
 
 function wireMkHome(){
@@ -1783,11 +1828,16 @@ function buildOwnerHome(){
       return "<tr><td data-l='Tanggal'>" + escHtml(r.date || "—") + "</td><td data-l='Marketing'>" + escHtml(mkName(r.mid)) + "</td><td data-l='Link'><a href='" + escHtml(r.url) + "' target='_blank' rel='noopener'>" + escHtml(r.url) + "</a></td></tr>";
     }).join("") + "</tbody></table></div>" : '<p class="mk-empty">Belum ada link konten TikTok tercatat.</p>') + "</div>";
 
-  return kpis +
-    '<div class="mk-grid">' + proyeksi + motmCard + "</div>" +
-    leaderboard + charts +
-    '<div class="mk-grid">' + funnel + kontenVs + "</div>" +
-    kalender + riwayat + affCard + liveCard + prCard + ttCard;
+  var owRooms = {
+    target: kpis + '<div class="mk-grid">' + proyeksi + motmCard + "</div>" + leaderboard + charts,
+    konten: kalender + kontenVs + ttCard,
+    live: liveCard,
+    prospek: funnel + prCard,
+    affiliate: affCard,
+    penjualan: riwayat
+  };
+  var owNav = roomNav([["target","Target"],["konten","Konten"],["live","Live"],["prospek","Prospek"],["affiliate","Affiliate"],["penjualan","Penjualan"]], ownerRoom, "oroom");
+  return owNav + (owRooms[ownerRoom] || owRooms.target);
 }
 
 function buildDataMarketing(){
@@ -1813,15 +1863,13 @@ function renderDash(){
   var note = el("dash-note");
   if (note) note.textContent = "Data live dari spreadsheet Topmax lewat Apps Script" + (lastLoaded ? " • terakhir dimuat " + pad2(lastLoaded.getHours()) + ":" + pad2(lastLoaded.getMinutes()) + ":" + pad2(lastLoaded.getSeconds()) : "") + ".";
   if (!LIVE){
-    c.innerHTML = '<div style="height:20px"></div><div class="panel"><p style="color:var(--ink-2)">Data belum dimuat. Klik Muat Ulang Data di atas.</p></div>';
+    c.innerHTML = '<div style="height:20px"></div><div class="panel"><p style="color:var(--ink-2)">Data belum dimuat. Silakan keluar lalu masuk kembali.</p></div>';
     return;
   }
   var series = monthlySeries();
   var totalOmset = series.reduce(function(a, s){ return a + s.omset; }, 0);
   var totalUnit = series.reduce(function(a, s){ return a + s.unit; }, 0);
   var cur = series[series.length - 1];
-
-  if (dashTab === "stok"){ c.innerHTML = '<div style="height:20px"></div>' + stockTable(); return; }
 
   if (isOwner()){
     if (dashTab === "data"){
@@ -1945,6 +1993,8 @@ document.addEventListener("click", function(e){
     case "closeCarBg": if (e.target === t) closeCar(); break;
     case "simCar": closeCar(); useInSim(parseInt(arg, 10)); break;
     case "tab": setDashTab(arg); break;
+    case "oroom": setOwnerRoom(arg); break;
+    case "mroom": setMkRoom(arg); break;
     case "cycle": cycleStatus(arg); break;
     case "delPr": delProspect(arg); break;
     case "copyAff": copyAff(arg); break;

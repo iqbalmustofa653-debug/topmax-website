@@ -1163,6 +1163,7 @@ var CARS = [
   { id:3, name:"BMW F30", year:2017, price:370000000, cat:["Premium"], img:"assets/bmw-f30-800.webp", imgBig:"assets/bmw-f30-1200.webp", imgset:"assets/bmw-f30-800.webp 800w, assets/bmw-f30-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Hijau Tua", engine:"-", seat:"-", status:"Ready", desc:"Sedan premium BMW F30 transmisi otomatis, warna Hijau Tua. Harga masih bisa nego — hubungi tim marketing untuk info lengkap, cek unit, dan test drive di showroom Kediri." },
   { id:4, name:"Luxio X 1.5", year:2017, price:155000000, cat:["MPV"], img:"assets/luxio-800.webp", imgBig:"assets/luxio-1200.webp", imgset:"assets/luxio-800.webp 800w, assets/luxio-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Putih", engine:"1.500 cc", seat:"-", status:"Ready", desc:"Daihatsu Luxio X 1.5 transmisi otomatis, warna Putih — kabin lega untuk keluarga. Harga masih bisa nego — hubungi tim marketing untuk info lengkap dan cek unit di showroom Kediri." }
 ];
+var CAR_PAGE = { 1:"apv-2016", 2:"grand-max-2018", 3:"bmw-f30-2017", 4:"luxio-2017" };
 
 /* ================= API — Apps Script live =================
    Semua data dashboard (marketing, penjualan, prospek, log harian, live,
@@ -1269,6 +1270,7 @@ function renderCars(){
       '<div class="angs">Kredit mulai ' + rpShort(m) + '/bln &middot; DP 30%, 3 thn</div></div>' +
       '<div class="car-actions"><button class="btn btn-dark btn-sm" style="flex:1" data-act="openCar" data-arg="' + c.id + '">Detail &amp; Simulasi</button>' +
       '<button class="btn btn-gold btn-sm" style="flex:1" data-act="askCar" data-arg="' + c.id + '">Tanya Unit Ini</button></div>' +
+      '<a class="btn btn-ghost btn-sm" href="/mobil/' + CAR_PAGE[c.id] + '/">Lihat Detail</a>' +
       '</div></article>';
   }).join("");
 }
@@ -1297,7 +1299,8 @@ function openCar(id){
       '<div><div style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:700">Harga Cash</div>' +
       '<div style="font-family:Archivo;font-size:28px;font-weight:900;color:var(--gold-strong)">' + rp(c.price) + ' <span class="nego-tag">NEGO</span></div>' +
       '<div style="color:var(--ink-2);font-size:14px">Kredit DP 30%, 3 tahun: <b>' + rp(credit(c.price,30,36).monthly) + '/bln</b></div></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" data-act="simCar" data-arg="' + c.id + '">Simulasi Kredit</button>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost" href="/mobil/' + CAR_PAGE[c.id] + '/">Lihat Detail</a>' +
+      '<button class="btn btn-ghost" data-act="simCar" data-arg="' + c.id + '">Simulasi Kredit</button>' +
       '<button class="btn btn-gold" data-act="askCar" data-arg="' + c.id + '">Tanya Unit Ini</button></div>' +
     '</div></div></div></div>';
   el("car-modal").classList.remove("hidden");

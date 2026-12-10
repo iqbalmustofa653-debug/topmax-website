@@ -587,7 +587,16 @@
     /* Grid utama: 2 kolom di tablet */
     .grid-cars{grid-template-columns:repeat(2,1fr)}
     .grid-testi{grid-template-columns:repeat(3,1fr);gap:14px}
-    .grid-tim{grid-template-columns:repeat(2,1fr)}
+    /* Tim Marketing ringkas di tablet: 3 kolom, foto utuh tanpa potong */
+    .grid-tim{grid-template-columns:repeat(3,1fr);gap:16px}
+    .tim-card{border-radius:16px}
+    .tim-photo img{aspect-ratio:auto;height:auto}
+    .tim-body{padding:14px;gap:4px}
+    .tim-body h3{font-size:17px}
+    .tim-role{font-size:11.5px}
+    .tim-phone{font-size:13.5px}
+    .tim-card .btn-wa{margin-top:10px;padding:9px 12px;font-size:13.5px}
+    .tim-badge{top:10px;left:10px;font-size:11px;padding:4px 9px}
     .feat-grid{grid-template-columns:repeat(2,1fr)}
     .steps{grid-template-columns:repeat(2,1fr)}
     .kpis{grid-template-columns:repeat(2,1fr)}
@@ -621,9 +630,17 @@
   }
   @media (max-width:640px){
     .wrap{padding:0 16px}
-    /* Katalog & tim: 1 kolom di HP kecil */
+    /* Katalog: 1 kolom di HP kecil; Tim Marketing: 2 kolom ringkas */
     .grid-cars{grid-template-columns:1fr}
-    .grid-tim{grid-template-columns:1fr}
+    .grid-tim{grid-template-columns:repeat(2,1fr);gap:12px}
+    .tim-card{border-radius:14px}
+    .tim-body{padding:10px 10px 12px;gap:3px}
+    .tim-body h3{font-size:15px}
+    .tim-role{font-size:10.5px;letter-spacing:.06em}
+    .tim-phone{font-size:12.5px}
+    .tim-card .btn-wa{margin-top:8px;padding:8px 6px;font-size:12px;gap:5px;border-radius:8px}
+    .tim-card .btn-wa svg{width:14px;height:14px}
+    .tim-badge{top:8px;left:8px;font-size:10px;padding:3px 8px;border-radius:5px}
     .feat-grid{grid-template-columns:1fr}
     .steps{grid-template-columns:1fr}
     .kpis{grid-template-columns:1fr}

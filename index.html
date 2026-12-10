@@ -285,12 +285,11 @@
   .empty-note{grid-column:1/-1;text-align:center;color:var(--ink-2);padding:36px;border:1.5px dashed var(--line);border-radius:var(--radius)}
 
   /* ---------- Testimoni / galeri serah terima ---------- */
-  .grid-testi{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .grid-testi{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;align-items:start}
   .grid-testi-featured{gap:30px}
   .grid-testi-all{margin-top:30px}
   .testi{margin:0;background:var(--surface);border:1px solid var(--gold);border-radius:18px;overflow:hidden;cursor:pointer;padding:0;text-align:left;font:inherit;color:inherit;width:100%;display:block}
-  .testi img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
-  .grid-testi-featured .testi img{aspect-ratio:4/5}
+  .testi img{width:100%;height:auto;display:block}
   .testi-toggle-wrap{text-align:center;margin-top:42px}
   .testi-toggle-wrap .btn{padding:14px 36px;font-size:16px;border-radius:12px;min-width:280px;min-height:3.25rem}
   .lb-back{position:fixed;inset:0;background:rgba(8,9,12,.92);z-index:95;display:grid;place-items:center;padding:24px}
@@ -587,7 +586,7 @@
     .navlinks .btn-login{display:inline-flex;margin-top:10px;justify-content:center}
     /* Grid utama: 2 kolom di tablet */
     .grid-cars{grid-template-columns:repeat(2,1fr)}
-    .grid-testi{grid-template-columns:repeat(2,1fr)}
+    .grid-testi{grid-template-columns:repeat(3,1fr);gap:14px}
     .grid-tim{grid-template-columns:repeat(2,1fr)}
     .feat-grid{grid-template-columns:repeat(2,1fr)}
     .steps{grid-template-columns:repeat(2,1fr)}

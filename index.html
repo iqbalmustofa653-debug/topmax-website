@@ -320,16 +320,17 @@
   .wa-opt>svg{color:#25d366;flex:none}
 
   /* ---------- Tim Marketing ---------- */
-  .grid-tim{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .grid-tim{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+  .tim-card .btn-wa{margin-top:10px;padding:9px 10px;font-size:13.5px}
   .tim-card{background:var(--dark);border:1px solid var(--gold);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;color:var(--on-dark)}
-  .tim-photo{position:relative;background:#000}
-  .tim-photo img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center;display:block}
+  .tim-photo{position:relative;background:#000;aspect-ratio:3/4;overflow:hidden}
+  .tim-photo img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
   .tim-badge{position:absolute;top:12px;left:12px;background:var(--gold);color:#171106;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:5px 11px;border-radius:6px}
   @media (prefers-color-scheme: light){.tim-badge{background:#a87e14;color:#fff}}
-  .tim-body{padding:20px;display:flex;flex-direction:column;gap:5px;flex:1}
-  .tim-body h3{font-size:20px;font-weight:800;color:#fff;line-height:1.2}
+  .tim-body{padding:16px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .tim-body h3{font-size:17px;font-weight:800;color:#fff;line-height:1.2}
   .tim-role{color:#eec95f;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
-  .tim-phone{color:var(--on-dark-2);font-size:15px;font-weight:700;margin-top:2px}
+  .tim-phone{color:var(--on-dark-2);font-size:13.5px;font-weight:700;margin-top:2px}
   .btn-wa{margin-top:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#22b573;color:#fff;border-radius:10px;padding:11px 18px;font-weight:800;font-size:15px;text-decoration:none;min-height:2.75rem}
   .btn-wa:hover{background:#1a9a61;color:#fff}
 
@@ -623,8 +624,9 @@
     .kpis{grid-template-columns:repeat(2,1fr)}
     .ow-kpis{grid-template-columns:repeat(3,1fr)}
     /* Sticky CTA WhatsApp di bawah layar */
-    .wa-sticky{display:flex;align-items:center;justify-content:center;gap:9px;position:fixed;left:14px;right:14px;bottom:calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 30px);z-index:65;background:#22b573;color:#fff;font-weight:800;font-size:16px;text-decoration:none;padding:14px 18px;border-radius:999px;box-shadow:0 10px 26px rgba(10,40,24,.38)}
-    .wa-sticky:active{transform:scale(.98)}
+    .wa-sticky{display:flex;align-items:center;justify-content:center;position:fixed;right:18px;bottom:calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 18px);z-index:65;width:58px;height:58px;border-radius:50%;background:#22b573;color:#fff;text-decoration:none;box-shadow:0 10px 26px rgba(10,40,24,.38)}
+    .wa-sticky:active{transform:scale(.94)}
+    .wa-sticky svg{width:30px;height:30px}
     #view-public{padding-bottom:calc(86px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))}
     .toast{bottom:calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 96px)}
   }
@@ -767,12 +769,7 @@
       <a href="simulasi-kredit/">Simulasi Kredit</a>
       <a href="tentang/">Tentang Kami</a>
       <a href="kontak/">Kontak</a>
-      <button class="btn btn-dark btn-login" data-act="login">Masuk Dashboard</button>
     </nav>
-      <button class="btn btn-dark btn-login" data-act="login">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-        Masuk Dashboard
-      </button>
     </div>
   </header>
 
@@ -976,18 +973,6 @@
             <a class="btn-wa" href="https://wa.me/6281233930002?text=Halo%2C%20saya%20dapat%20informasi%20dari%20website%20Topmax%20Car%20Indonesia.%20Saya%20mau%20bertanya%20tentang%20mobil%20yang%20tersedia." target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91A9.86 9.86 0 0 0 12.04 2m0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.25 8.24m4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.34-.58.34-1.07.25-1.18-.09-.1-.23-.16-.48-.28"/></svg>Chat WhatsApp</a>
           </div>
         </article>
-        <article class="tim-card">
-          <div class="tim-photo">
-            <img width="600" height="800" src="assets/ezra.webp" alt="Ezra — Owner Topmax Car Indonesia" loading="lazy" decoding="async" />
-            <span class="tim-badge">Owner</span>
-          </div>
-          <div class="tim-body">
-            <h3>Ezra</h3>
-            <div class="tim-role">Owner Topmax Car Indonesia</div>
-            <div class="tim-phone">082228528843</div>
-            <a class="btn-wa" href="https://wa.me/6282228528843?text=Halo%2C%20saya%20dapat%20informasi%20dari%20website%20Topmax%20Car%20Indonesia.%20Saya%20mau%20bertanya%20tentang%20mobil%20yang%20tersedia." target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91A9.86 9.86 0 0 0 12.04 2m0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.25 8.24m4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.34-.58.34-1.07.25-1.18-.09-.1-.23-.16-.48-.28"/></svg>Chat WhatsApp</a>
-          </div>
-        </article>
       </div>
     </div>
   </section>
@@ -1092,12 +1077,6 @@
           <a href="tentang/">Tentang Kami</a>
           <a href="kontak/">Kontak</a>
         </div>
-        <div>
-          <h4>Internal</h4>
-          <a href="#" data-act="login">Login Owner</a>
-          <a href="#" data-act="login">Login Marketing</a>
-          <a href="#" data-act="login">Dashboard Penjualan</a>
-        </div>
       </div>
       <div class="foot-bottom">
         <span>&copy; 2026 Topmax Car Indonesia — Katang, Ngasem, Kab. Kediri, Jawa Timur.</span>
@@ -1106,7 +1085,7 @@
     </div>
   </footer>
 
-  <a class="wa-sticky" href="#" data-act="waPicker" role="button" aria-haspopup="dialog" aria-label="Chat WhatsApp — pilih kontak tim Topmax Car Indonesia"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91A9.86 9.86 0 0 0 12.04 2m0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.25 8.24m4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.34-.58.34-1.07.25-1.18-.09-.1-.23-.16-.48-.28"/></svg>Chat WA</a>
+  <a class="wa-sticky" href="#" data-act="waPicker" role="button" aria-haspopup="dialog" aria-label="Chat WhatsApp — pilih kontak tim Topmax Car Indonesia"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91A9.86 9.86 0 0 0 12.04 2m0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.25 8.24m4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.34-.58.34-1.07.25-1.18-.09-.1-.23-.16-.48-.28"/></svg></a>
 </div>
 
 <div id="lb-modal" class="hidden"></div>
@@ -2550,22 +2529,22 @@ function renderDash(){
 /* ================= PILIHAN KONTAK CHAT WA (tombol sticky) ================= */
 var WA_TEXT = "Halo%2C%20saya%20dapat%20informasi%20dari%20website%20Topmax%20Car%20Indonesia.%20Saya%20mau%20bertanya%20tentang%20mobil%20yang%20tersedia.";
 var WA_CONTACTS = [
-  { name:"Ezra", role:"Owner", phone:"082228528843", num:"6282228528843" },
   { name:"Aini", role:"Marketing", phone:"082338444558", num:"6282338444558" },
   { name:"Monica", role:"Marketing", phone:"082338011509", num:"6282338011509" },
   { name:"Zicho", role:"Marketing", phone:"082144117768", num:"6282144117768" },
   { name:"Ricki", role:"Marketing", phone:"081233930001", num:"6281233930001" },
-  { name:"Zulfikar", role:"Marketing", phone:"081233930002", num:"6281233930002" }
+  { name:"Zulfikar", role:"Marketing", phone:"081233930002", num:"6281233930002" },
+  { name:"Pengaduan / Call Center", role:"Topmax Car Indonesia", phone:"082228528843", num:"6282228528843", av:"CC" }
 ];
-function openWaPicker(){
+function openWaPicker(text){ var msg = (text == null ? WA_TEXT : text);
   var ico = '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91A9.86 9.86 0 0 0 12.04 2m0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.25 8.24m4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.34-.58.34-1.07.25-1.18-.09-.1-.23-.16-.48-.28"/></svg>';
   el("wa-modal").innerHTML =
     '<div class="wa-back" data-act="closeWaBg"><div class="wa-sheet" role="dialog" aria-modal="true" aria-label="Pilih kontak WhatsApp">' +
-    '<div class="wa-sheet-head"><div><div class="wa-sheet-title">Chat WhatsApp</div><div class="wa-sheet-sub">Pilih owner atau marketing yang ingin Anda hubungi.</div></div>' +
+    '<div class="wa-sheet-head"><div><div class="wa-sheet-title">Chat WhatsApp</div><div class="wa-sheet-sub">Pilih marketing yang ingin Anda hubungi, atau Pengaduan / Call Center.</div></div>' +
     '<button class="wa-x" data-act="closeWa" aria-label="Tutup pilihan kontak">&times;</button></div>' +
     WA_CONTACTS.map(function(ct){
-      return '<a class="wa-opt" href="https://wa.me/' + ct.num + "?text=" + WA_TEXT + '" target="_blank" rel="noopener">' +
-        '<span class="wa-av">' + initials(ct.name) + "</span>" +
+      return '<a class="wa-opt" href="https://wa.me/' + ct.num + (msg ? "?text=" + msg : "") + '" target="_blank" rel="noopener">' +
+        '<span class="wa-av">' + (ct.av || initials(ct.name)) + "</span>" +
         '<span class="wa-opt-tx"><b>' + ct.name + "</b><span>" + ct.role + " &middot; " + ct.phone + "</span></span>" + ico + "</a>";
     }).join("") +
     "</div></div>";
@@ -2653,7 +2632,7 @@ document.addEventListener("click", function(e){
     case "chatPr": chatProspect(arg); break;
     case "delLive": delLiveRow(arg, t); break;
     case "saveMk": saveMkRow(arg, t); break;
-    case "waPicker": openWaPicker(); break;
+    case "waPicker": openWaPicker(t.getAttribute("data-wa-text")); break;
     case "closeWa": closeWaPicker(); break;
     case "closeWaBg": if (e.target === t) closeWaPicker(); break;
     case "delSale": askDelSale(arg); break;

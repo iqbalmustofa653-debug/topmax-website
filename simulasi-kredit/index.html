@@ -546,15 +546,46 @@ function credit(price, dpPct, months){
   var interest = loan * 0.08 * (months/12);
   return { dp:dp, loan:loan, monthly:(loan + interest) / months };
 }
+function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(ch){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
+var simTouched = false;
 function fillSimCars(){
   el("sim-car").innerHTML = CARS.map(function(c){
-    return '<option value="' + c.id + '">' + c.name + " — " + rpShort(c.price) + "</option>";
+    return '<option value="' + escHtml(c.id) + '">' + escHtml(c.name) + " — " + rpShort(c.price) + "</option>";
   }).join("");
+}
+function applySimParam(){
   var q = /[?&]mobil=([^&]+)/.exec(window.location.search || "");
-  if (q){
-    var found = CARS.filter(function(c){ return c.slug === decodeURIComponent(q[1]); })[0];
-    if (found) el("sim-car").value = found.id;
-  }
+  if (!q) return;
+  var key = decodeURIComponent(q[1]);
+  var found = CARS.filter(function(c){ return c.slug === key || String(c.id) === key; })[0];
+  if (found) el("sim-car").value = found.id;
+}
+/* Dropdown mobil dinamis: data dari action "cars" (backend) menggantikan
+   daftar statis begitu tiba; bila API gagal/kosong, daftar statis tetap. */
+function loadPublicCars(){
+  var ctl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 20000) : null;
+  fetch("https://topmax-proxy.vercel.app/api", {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "cars" }),
+    redirect: "follow",
+    signal: ctl ? ctl.signal : undefined
+  }).then(function(r){ return r.text(); }).then(function(txt){
+    if (timer) clearTimeout(timer);
+    var j = null;
+    try { j = JSON.parse(txt); } catch (e) { /* bukan JSON: pakai fallback statis */ }
+    if (j && j.ok && Array.isArray(j.cars) && j.cars.length){
+      var prev = el("sim-car").value;
+      CARS = j.cars.map(function(c){
+        return { id:c.id, slug:c.slug || "", name:(c.name || "") + (c.year ? " " + c.year : ""), price:+c.price || 0 };
+      });
+      fillSimCars();
+      if (simTouched && CARS.some(function(c){ return String(c.id) === String(prev); })) el("sim-car").value = prev;
+      else applySimParam();
+      updateSim();
+    }
+  }).catch(function(){ if (timer) clearTimeout(timer); /* gagal: fallback statis tetap tampil */ });
 }
 function updateSim(){
   var c = CARS.filter(function(x){ return x.id == el("sim-car").value; })[0]; if (!c) return;
@@ -570,11 +601,13 @@ function updateSim(){
   el("sim-tenor2").textContent = months + " bulan";
 }
 ["sim-car","sim-dp","sim-tenor"].forEach(function(id){
-  el(id).addEventListener("input", updateSim);
-  el(id).addEventListener("change", updateSim);
+  el(id).addEventListener("input", function(){ if (id === "sim-car") simTouched = true; updateSim(); });
+  el(id).addEventListener("change", function(){ if (id === "sim-car") simTouched = true; updateSim(); });
 });
 fillSimCars();
+applySimParam();
 updateSim();
+loadPublicCars();
 </script>
 <script>
 /* ================= PILIHAN KONTAK CHAT WA (tombol sticky) ================= */

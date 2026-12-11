@@ -395,6 +395,16 @@
     .hitung b{text-align:left}
     .cta-row .btn,.cta-row .btn-wa{flex:1 1 100%}
   }
+  .modal-back{position:fixed;inset:0;background:rgba(8,9,12,.66);z-index:90;display:grid;place-items:end center;padding:0}
+  @media (min-width:720px){.modal-back{place-items:center;padding:20px}}
+  .modal{background:var(--surface);color:var(--ink);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0}
+  @media (min-width:720px){.modal{border-radius:18px}}
+  .modal-photo{aspect-ratio:16/8.5;position:relative;background:var(--surface-2)}
+  .modal-photo img{width:100%;height:100%;object-fit:cover}
+  .modal-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(10,11,14,.8);color:#fff;font-size:18px;cursor:pointer}
+  .modal-body{padding:24px}
+  .car-detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .car-detail-actions .btn{flex:1;justify-content:center;text-align:center}
 </style>
 </head>
 <body>
@@ -437,6 +447,8 @@
         <button class="chip on" data-f="all">Semua</button>
         <button class="chip" data-f="MPV">MPV</button>
         <button class="chip" data-f="Premium">Premium</button>
+        <button class="chip" data-f="Manual">Manual</button>
+        <button class="chip" data-f="Otomatis">Otomatis</button>
         <div class="searchbox">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input type="text" id="search" placeholder="Cari mobil… mis. APV" aria-label="Cari mobil" />
@@ -478,6 +490,7 @@
 
 <a class="wa-sticky" href="#" data-act="waPicker" role="button" aria-haspopup="dialog" aria-label="Chat WhatsApp — pilih kontak tim Topmax Car Indonesia"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91A9.86 9.86 0 0 0 12.04 2m0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.25 8.24m4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.34-.58.34-1.07.25-1.18-.09-.1-.23-.16-.48-.28"/></svg></a>
 <div id="wa-modal" class="hidden"></div>
+<div id="car-modal" class="hidden"></div>
 
 <script>
 document.getElementById("burger").addEventListener("click", function(){
@@ -506,13 +519,59 @@ function creditMonthly(price, dpPct, months){
   var loan = price - price * dpPct / 100;
   return (loan + loan * 0.08 * (months/12)) / months;
 }
+function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(ch){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
+/* Katalog dinamis: data dari action "cars" (backend) menggantikan daftar
+   statis di atas begitu tiba. Bila API gagal/kosong, 4 mobil statis tetap
+   tampil sebagai fallback — katalog tidak pernah kosong. */
+var API_URL = "https://topmax-proxy.vercel.app/api";
+var ASSET_BASE = "../";
+var MOBIL_BASE = "../mobil/";
+var SIM_BASE = "../simulasi-kredit/";
+var PUB_CARS = null;
+function normPhoto(u){
+  u = String(u || "").trim();
+  if (!u) return "";
+  if (u.indexOf("../assets/") === 0) u = u.slice(3);
+  if (u.indexOf("assets/") === 0) return ASSET_BASE + u;
+  return u;
+}
+function staticCars(){
+  return CARS.map(function(c){
+    return { id:c.id, name:c.name, year:c.year, trans:c.trans, color:c.color, price:c.price, km:c.km, status:c.status, img:c.img, imgset:c.imgset, slug:c.slug || "", cat:c.cat || [] };
+  });
+}
+function apiCars(list){
+  return list.map(function(c){
+    return { id:c.id, name:c.name || "", year:c.year || "", trans:c.trans || "", color:c.color || "", price:+c.price || 0,
+      km:(c.km == null || c.km === "") ? "-" : String(c.km), status:c.status || "Tersedia",
+      img:normPhoto(c.photoUrl), imgset:"", slug:c.slug || "", cat:[] };
+  });
+}
+function publicCars(){ return PUB_CARS || staticCars(); }
+function kmLabel(km){ km = String(km || "-"); return /km/i.test(km) ? km : ("KM " + km); }
+function carWaText(c){
+  return encodeURIComponent("Halo, saya tertarik dengan " + c.name + (c.year ? " " + c.year : "") + " (" + rp(c.price) + ", NEGO) yang tampil di website Topmax Car Indonesia. Apakah unitnya masih tersedia?");
+}
+function carImg(c){
+  var src = c.img || (ASSET_BASE + "assets/logo.webp");
+  var style = c.img ? "" : ' style="object-fit:contain;background:#0d0e11;padding:18px"';
+  return '<img width="800" height="500" src="' + escHtml(src) + '"' +
+    (c.imgset ? ' srcset="' + escHtml(c.imgset) + '" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px"' : "") +
+    ' alt="Foto ' + escHtml(c.name) + '" loading="lazy" decoding="async" data-fallback="' + ASSET_BASE + 'assets/logo.webp"' + style + " />";
+}
+function carMatchesFilter(c){
+  if (curFilter === "all") return true;
+  if (c.cat && c.cat.indexOf(curFilter) >= 0) return true;
+  if (curFilter === "Manual") return /manual/i.test(c.trans || "");
+  if (curFilter === "Otomatis") return /a\/t|cvt|otomatis/i.test(c.trans || "");
+  return false;
+}
 var curFilter = "all", curSearch = "";
 function renderCars(){
   var grid = document.getElementById("car-grid");
-  var list = CARS.filter(function(c){
-    var okF = curFilter === "all" || c.cat.indexOf(curFilter) >= 0;
-    var okS = !curSearch || c.name.toLowerCase().indexOf(curSearch) >= 0;
-    return okF && okS;
+  var list = publicCars().filter(function(c){
+    var hay = (c.name + " " + c.year + " " + c.trans + " " + c.color).toLowerCase();
+    return carMatchesFilter(c) && (!curSearch || hay.indexOf(curSearch) >= 0);
   });
   if (!list.length){
     grid.innerHTML = '<div class="empty-note">Tidak ada mobil yang cocok dengan pencarian ini. Coba kata kunci atau kategori lain.</div>';
@@ -520,19 +579,79 @@ function renderCars(){
   }
   grid.innerHTML = list.map(function(c){
     var m = creditMonthly(c.price, 30, 36);
+    var booked = c.status === "Booked";
+    var detail = c.slug
+      ? '<a class="btn btn-dark btn-sm" href="' + MOBIL_BASE + escHtml(c.slug) + '/">Lihat Detail</a>'
+      : '<button class="btn btn-dark btn-sm" data-act="carDetail" data-arg="' + escHtml(c.id) + '">Lihat Detail</button>';
     return '<article class="car">' +
-      '<div class="car-photo"><img width="800" height="1066" src="' + c.img + '" srcset="' + c.imgset + '" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px" alt="Foto ' + c.name + '" loading="lazy" decoding="async" />' +
-      '<span class="car-badge">' + c.cat[0] + '</span>' +
-      '<span class="car-status st-ready">' + c.status + '</span></div>' +
-      '<div class="car-body"><h3>' + c.name + '</h3>' +
-      '<div class="car-meta"><span>' + c.year + '</span><span>' + c.km + '</span><span>' + c.trans + '</span><span>' + c.color + '</span></div>' +
+      '<div class="car-photo">' + carImg(c) +
+      '<span class="car-badge">' + escHtml((c.cat && c.cat[0]) || c.trans || "") + '</span>' +
+      '<span class="car-status ' + (booked ? "st-booked" : "st-ready") + '">' + escHtml(c.status) + '</span></div>' +
+      '<div class="car-body"><h3>' + escHtml(c.name) + '</h3>' +
+      '<div class="car-meta"><span>' + escHtml(c.year) + '</span><span>' + escHtml(c.trans) + '</span><span>' + escHtml(c.color) + '</span><span>' + escHtml(kmLabel(c.km)) + '</span></div>' +
       '<div class="car-price"><div class="lbl">Harga Cash</div><div class="val">' + rp(c.price) + ' <span class="nego-tag">NEGO</span></div>' +
       '<div class="angs">Kredit mulai ' + rpShort(m) + '/bln &middot; DP 30%, 3 thn</div></div>' +
-      '<div class="car-actions"><a class="btn btn-dark btn-sm" href="../mobil/' + c.slug + '/">Lihat Detail</a>' +
-      '<button class="btn btn-gold btn-sm" data-act="waPicker">Chat WA</button></div>' +
+      '<div class="car-actions">' + detail +
+      '<button class="btn btn-gold btn-sm" data-act="waPicker" data-wa-text="' + carWaText(c) + '">Chat WA</button></div>' +
       '</div></article>';
   }).join("");
 }
+function loadPublicCars(){
+  var ctl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 20000) : null;
+  fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "cars" }),
+    redirect: "follow",
+    signal: ctl ? ctl.signal : undefined
+  }).then(function(r){ return r.text(); }).then(function(txt){
+    if (timer) clearTimeout(timer);
+    var j = null;
+    try { j = JSON.parse(txt); } catch (e) { /* bukan JSON: pakai fallback statis */ }
+    if (j && j.ok && Array.isArray(j.cars) && j.cars.length){
+      PUB_CARS = apiCars(j.cars);
+      renderCars();
+    }
+  }).catch(function(){ if (timer) clearTimeout(timer); /* gagal: fallback statis tetap tampil */ });
+}
+/* Detail mobil tanpa halaman statis (slug kosong): modal spek. */
+function openCarDetail(id){
+  var c = publicCars().filter(function(x){ return String(x.id) === String(id); })[0];
+  if (!c) return;
+  function row(k, v){ return "<tr><th>" + k + "</th><td>" + escHtml(v) + "</td></tr>"; }
+  document.getElementById("car-modal").innerHTML =
+    '<div class="modal-back" data-act="closeCarBg"><div class="modal" role="dialog" aria-modal="true" aria-label="Detail ' + escHtml(c.name) + '">' +
+    '<div class="modal-photo">' + carImg(c) +
+    '<button class="modal-x" data-act="closeCar" aria-label="Tutup detail">&times;</button></div>' +
+    '<div class="modal-body"><h3 style="font-size:22px;font-weight:900">' + escHtml(c.name) + (c.year ? " " + escHtml(c.year) : "") + "</h3>" +
+    '<div class="car-price" style="border-top:0;padding-top:2px"><div class="lbl">Harga Cash</div><div class="val">' + rp(c.price) + ' <span class="nego-tag">NEGO</span></div></div>' +
+    '<table class="spec-t"><tbody>' +
+    row("Nama", c.name) + row("Tahun", c.year || "-") + row("Transmisi", c.trans || "-") +
+    row("Warna", c.color || "-") + row("Kilometer", kmLabel(c.km)) + row("Harga", rp(c.price) + " (NEGO)") +
+    row("Status", c.status) +
+    "</tbody></table>" +
+    '<div class="car-detail-actions">' +
+    '<button class="btn btn-gold" data-act="waPicker" data-wa-text="' + carWaText(c) + '">Chat WA</button>' +
+    '<a class="btn btn-dark" href="' + SIM_BASE + "?mobil=" + encodeURIComponent(c.slug || c.id) + '">Hitung Kredit</a>' +
+    "</div></div></div></div>";
+  document.getElementById("car-modal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function closeCarDetail(){
+  var m = document.getElementById("car-modal");
+  m.classList.add("hidden"); m.innerHTML = ""; document.body.style.overflow = "";
+}
+/* Foto katalog yang gagal dimuat diganti logo, bukan ikon gambar rusak. */
+document.addEventListener("error", function(e){
+  var t = e.target;
+  if (t && t.tagName === "IMG" && t.getAttribute("data-fallback") && !t.dataset.fbDone){
+    t.dataset.fbDone = "1";
+    t.src = t.getAttribute("data-fallback");
+    t.removeAttribute("srcset");
+    t.style.objectFit = "contain"; t.style.background = "#0d0e11"; t.style.padding = "18px";
+  }
+}, true);
 document.getElementById("filters").addEventListener("click", function(e){
   var b = e.target.closest(".chip"); if (!b) return;
   document.querySelectorAll("#filters .chip").forEach(function(x){ x.classList.remove("on"); });
@@ -542,6 +661,7 @@ document.getElementById("search").addEventListener("input", function(e){
   curSearch = e.target.value.trim().toLowerCase(); renderCars();
 });
 renderCars();
+loadPublicCars();
 </script>
 <script>
 /* ================= PILIHAN KONTAK CHAT WA (tombol sticky) ================= */
@@ -577,12 +697,16 @@ document.addEventListener("click", function(e){
   if (!t) return;
   var act = t.getAttribute("data-act");
   if (act === "waPicker"){ e.preventDefault(); openWaPicker(t.getAttribute("data-wa-text")); }
+  else if (act === "carDetail"){ openCarDetail(t.getAttribute("data-arg")); }
+  else if (act === "closeCar"){ closeCarDetail(); }
+  else if (act === "closeCarBg"){ if (e.target === t) closeCarDetail(); }
   else if (act === "closeWa"){ closeWaPicker(); }
   else if (act === "closeWaBg"){ if (e.target === t) closeWaPicker(); }
 });
 document.getElementById("wa-modal").addEventListener("click", function(e){ if (e.target.closest && e.target.closest(".wa-opt")) closeWaPicker(); });
 document.addEventListener("keydown", function(e){
   if (e.key === "Escape" && !document.getElementById("wa-modal").classList.contains("hidden")) closeWaPicker();
+  if (e.key === "Escape" && !document.getElementById("car-modal").classList.contains("hidden")) closeCarDetail();
 });
 
 </script>

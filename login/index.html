@@ -592,6 +592,26 @@
   .room-pill{border:1.5px solid #d3dae6;background:#fff;color:#333a45;border-radius:999px;padding:7px 15px;font-weight:800;cursor:pointer;font-size:13.5px;min-height:2.3rem;white-space:nowrap}
   .room-pill:hover{border-color:#2563eb;color:#2563eb}
   .room-pill.on{background:#2563eb;color:#fff;border-color:#2563eb}
+  /* ---------- Kelola Katalog (dashboard) & detail mobil ---------- */
+  .kat-row{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+  .kat-row:last-child{border-bottom:0}
+  .kat-thumb{width:96px;height:72px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface-2)}
+  .kat-info{flex:1;min-width:0}
+  .kat-info b{font-size:16px}
+  .kat-meta{color:var(--ink-2);font-size:13.5px}
+  .kat-price{font-family:"Archivo",sans-serif;font-weight:900;color:var(--gold-strong)}
+  .kat-actions{display:flex;gap:8px;flex:none;flex-wrap:wrap;align-items:center}
+  .kat-photo-prev{width:100%;max-width:340px;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block;margin-top:10px;background:var(--surface-2)}
+  .field input[type="file"]{width:100%;border:1.5px dashed var(--line);border-radius:10px;padding:10px 13px;background:var(--surface);color:var(--ink);font-size:14.5px}
+  .field .hint{font-size:12.5px;color:var(--ink-3);margin-top:5px}
+  .spec-t{width:100%;border-collapse:collapse;margin:16px 0 4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .spec-t th,.spec-t td{padding:10px 16px;font-size:15px;text-align:left;border-bottom:1px dashed var(--line)}
+  .spec-t tr:last-child th,.spec-t tr:last-child td{border-bottom:0}
+  .spec-t th{color:var(--ink-3);font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;width:42%}
+  .spec-t td{font-weight:800}
+  .car-detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .car-detail-actions .btn{flex:1;justify-content:center;text-align:center}
+  @media (max-width:640px){.kat-row{flex-wrap:wrap}.kat-thumb{width:76px;height:57px}.kat-actions{width:100%}}
   /* ---------- Supervisor & Pengajuan ---------- */
   .sv-badge{display:inline-block;vertical-align:2px;background:var(--gold);color:#171106;font-size:9.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-left:7px;font-family:"Archivo",sans-serif}
   .sv-note{margin-top:12px;background:var(--amber-bg);border:1.5px solid #e8a812;color:var(--ink);border-radius:12px;padding:11px 15px;font-size:13.5px;line-height:1.5}
@@ -808,6 +828,8 @@
         <button class="chip on" data-f="all">Semua</button>
         <button class="chip" data-f="MPV">MPV</button>
         <button class="chip" data-f="Premium">Premium</button>
+        <button class="chip" data-f="Manual">Manual</button>
+        <button class="chip" data-f="Otomatis">Otomatis</button>
         <div class="searchbox">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input type="text" id="search" placeholder="Cari mobil… mis. APV" aria-label="Cari mobil" />
@@ -1095,6 +1117,7 @@
 <div id="lb-modal" class="hidden"></div>
 <div id="wa-modal" class="hidden"></div>
 <div id="sale-modal" class="hidden"></div>
+<div id="car-modal" class="hidden"></div>
 
 <!-- ================= LOGIN ================= -->
 <div id="view-login">
@@ -1254,7 +1277,7 @@ function toast(msg){
   clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 2800);
 }
 function statusPill(s){
-  var map = { "Baru":"pill-blue", "Follow-up":"pill-amber", "Survey":"pill-blue", "Nego":"pill-amber", "Deal":"pill-green", "Batal":"pill-red", "Ready":"pill-green", "Booked":"pill-amber" };
+  var map = { "Baru":"pill-blue", "Follow-up":"pill-amber", "Survey":"pill-blue", "Nego":"pill-amber", "Deal":"pill-green", "Batal":"pill-red", "Ready":"pill-green", "Tersedia":"pill-green", "Booked":"pill-amber", "Terjual":"pill-grey" };
   return '<span class="pill ' + (map[s]||"pill-grey") + '">' + s + "</span>";
 }
 function credit(price, dpPct, months){
@@ -1275,12 +1298,56 @@ function showView(v){
 
 /* ================= PUBLIC: CATALOGUE ================= */
 var curFilter = "all", curSearch = "";
+/* Katalog publik dinamis: data dari action "cars" (backend) menggantikan
+   daftar statis di atas begitu tiba. Bila API gagal/kosong, 4 mobil statis
+   tetap tampil sebagai fallback — katalog tidak pernah kosong. */
+var ASSET_BASE = "../";
+var MOBIL_BASE = "../mobil/";
+var SIM_BASE = "../simulasi-kredit/";
+var PUB_CARS = null;
+function normPhoto(u){
+  u = String(u || "").trim();
+  if (!u) return "";
+  if (u.indexOf("../assets/") === 0) u = u.slice(3);
+  if (u.indexOf("../assets/") === 0) return ASSET_BASE + u;
+  return u;
+}
+function staticCars(){
+  return CARS.map(function(c){
+    return { id:c.id, name:c.name, year:c.year, trans:c.trans, color:c.color, price:c.price, km:c.km, status:c.status, img:c.img, imgset:c.imgset, slug:CAR_PAGE[c.id] || "", cat:c.cat || [] };
+  });
+}
+function apiCars(list){
+  return list.map(function(c){
+    return { id:c.id, name:c.name || "", year:c.year || "", trans:c.trans || "", color:c.color || "", price:+c.price || 0,
+      km:(c.km == null || c.km === "") ? "-" : String(c.km), status:c.status || "Tersedia",
+      img:normPhoto(c.photoUrl), imgset:"", slug:c.slug || "", cat:[] };
+  });
+}
+function publicCars(){ return PUB_CARS || staticCars(); }
+function kmLabel(km){ km = String(km || "-"); return /km/i.test(km) ? km : ("KM " + km); }
+function carWaText(c){
+  return encodeURIComponent("Halo, saya tertarik dengan " + c.name + (c.year ? " " + c.year : "") + " (" + rp(c.price) + ", NEGO) yang tampil di website Topmax Car Indonesia. Apakah unitnya masih tersedia?");
+}
+function carImg(c){
+  var src = c.img || (ASSET_BASE + "assets/logo.webp");
+  var style = c.img ? "" : ' style="object-fit:contain;background:#0d0e11;padding:18px"';
+  return '<img width="800" height="500" src="' + escHtml(src) + '"' +
+    (c.imgset ? ' srcset="' + escHtml(c.imgset) + '" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px"' : "") +
+    ' alt="Foto ' + escHtml(c.name) + '" loading="lazy" decoding="async" data-fallback="' + ASSET_BASE + '../assets/logo.webp"' + style + " />";
+}
+function carMatchesFilter(c){
+  if (curFilter === "all") return true;
+  if (c.cat && c.cat.indexOf(curFilter) >= 0) return true;
+  if (curFilter === "Manual") return /manual/i.test(c.trans || "");
+  if (curFilter === "Otomatis") return /a\/t|cvt|otomatis/i.test(c.trans || "");
+  return false;
+}
 function renderCars(){
   var grid = el("car-grid");
-  var list = CARS.filter(function(c){
-    var okF = curFilter === "all" || c.cat.indexOf(curFilter) >= 0;
-    var okS = !curSearch || c.name.toLowerCase().indexOf(curSearch) >= 0;
-    return okF && okS;
+  var list = publicCars().filter(function(c){
+    var hay = (c.name + " " + c.year + " " + c.trans + " " + c.color).toLowerCase();
+    return carMatchesFilter(c) && (!curSearch || hay.indexOf(curSearch) >= 0);
   });
   if (!list.length){
     grid.innerHTML = '<div class="empty-note">Tidak ada mobil yang cocok dengan pencarian ini. Coba kata kunci atau kategori lain.</div>';
@@ -1288,19 +1355,76 @@ function renderCars(){
   }
   grid.innerHTML = list.map(function(c){
     var m = credit(c.price, 30, 36).monthly;
+    var booked = c.status === "Booked";
+    var detail = c.slug
+      ? '<a class="btn btn-dark btn-sm" style="flex:1" href="' + MOBIL_BASE + escHtml(c.slug) + '/">Lihat Detail</a>'
+      : '<button class="btn btn-dark btn-sm" style="flex:1" data-act="carDetail" data-arg="' + escHtml(c.id) + '">Lihat Detail</button>';
     return '<article class="car">' +
-      '<div class="car-photo"><img width="800" height="1066" src="' + c.img + '" srcset="' + c.imgset + '" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px" alt="Foto ' + c.name + '" loading="lazy" decoding="async" />' +
-      '<span class="car-badge">' + c.cat[0] + '</span>' +
-      '<span class="car-status ' + (c.status === "Ready" ? "st-ready" : "st-booked") + '">' + c.status + '</span></div>' +
-      '<div class="car-body"><h3>' + c.name + '</h3>' +
-      '<div class="car-meta"><span>' + c.year + '</span><span>' + c.km + '</span><span>' + c.trans + '</span><span>' + c.color + '</span></div>' +
+      '<div class="car-photo">' + carImg(c) +
+      '<span class="car-badge">' + escHtml((c.cat && c.cat[0]) || c.trans || "") + '</span>' +
+      '<span class="car-status ' + (booked ? "st-booked" : "st-ready") + '">' + escHtml(c.status) + '</span></div>' +
+      '<div class="car-body"><h3>' + escHtml(c.name) + '</h3>' +
+      '<div class="car-meta"><span>' + escHtml(c.year) + '</span><span>' + escHtml(c.trans) + '</span><span>' + escHtml(c.color) + '</span><span>' + escHtml(kmLabel(c.km)) + '</span></div>' +
       '<div class="car-price"><div class="lbl">Harga Cash</div><div class="val">' + rp(c.price) + ' <span class="nego-tag">NEGO</span></div>' +
       '<div class="angs">Kredit mulai ' + rpShort(m) + '/bln &middot; DP 30%, 3 thn</div></div>' +
-      '<div class="car-actions"><a class="btn btn-dark btn-sm" style="flex:1" href="../mobil/' + CAR_PAGE[c.id] + '/">Lihat Detail</a>' +
-      '<button class="btn btn-gold btn-sm" style="flex:1" data-act="waPicker">Chat WA</button></div>' +
+      '<div class="car-actions">' + detail +
+      '<button class="btn btn-gold btn-sm" style="flex:1" data-act="waPicker" data-wa-text="' + carWaText(c) + '">Chat WA</button></div>' +
       '</div></article>';
   }).join("");
 }
+function loadPublicCars(){
+  var ctl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 20000) : null;
+  fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "cars" }),
+    redirect: "follow",
+    signal: ctl ? ctl.signal : undefined
+  }).then(function(r){ return r.text(); }).then(function(txt){
+    if (timer) clearTimeout(timer);
+    var j = null;
+    try { j = JSON.parse(txt); } catch (e) { /* bukan JSON: pakai fallback statis */ }
+    if (j && j.ok && Array.isArray(j.cars) && j.cars.length){
+      PUB_CARS = apiCars(j.cars);
+      renderCars();
+    }
+  }).catch(function(){ if (timer) clearTimeout(timer); /* gagal: fallback statis tetap tampil */ });
+}
+/* Detail mobil tanpa halaman statis (slug kosong): modal spek. */
+function openCarDetail(id){
+  var c = publicCars().filter(function(x){ return String(x.id) === String(id); })[0];
+  if (!c) return;
+  function row(k, v){ return "<tr><th>" + k + "</th><td>" + escHtml(v) + "</td></tr>"; }
+  el("car-modal").innerHTML =
+    '<div class="modal-back" data-act="closeCarBg"><div class="modal" role="dialog" aria-modal="true" aria-label="Detail ' + escHtml(c.name) + '">' +
+    '<div class="modal-photo">' + carImg(c) +
+    '<button class="modal-x" data-act="closeCar" aria-label="Tutup detail">&times;</button></div>' +
+    '<div class="modal-body"><h3 style="font-size:22px;font-weight:900">' + escHtml(c.name) + (c.year ? " " + escHtml(c.year) : "") + "</h3>" +
+    '<div class="car-price" style="border-top:0;padding-top:2px"><div class="lbl">Harga Cash</div><div class="val">' + rp(c.price) + ' <span class="nego-tag">NEGO</span></div></div>' +
+    '<table class="spec-t"><tbody>' +
+    row("Nama", c.name) + row("Tahun", c.year || "-") + row("Transmisi", c.trans || "-") +
+    row("Warna", c.color || "-") + row("Kilometer", kmLabel(c.km)) + row("Harga", rp(c.price) + " (NEGO)") +
+    row("Status", c.status) +
+    "</tbody></table>" +
+    '<div class="car-detail-actions">' +
+    '<button class="btn btn-gold" data-act="waPicker" data-wa-text="' + carWaText(c) + '">Chat WA</button>' +
+    '<a class="btn btn-dark" href="' + SIM_BASE + "?mobil=" + encodeURIComponent(c.slug || c.id) + '">Hitung Kredit</a>' +
+    "</div></div></div></div>";
+  el("car-modal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function closeCarDetail(){ el("car-modal").classList.add("hidden"); el("car-modal").innerHTML = ""; document.body.style.overflow = ""; }
+/* Foto katalog yang gagal dimuat diganti logo, bukan ikon gambar rusak. */
+document.addEventListener("error", function(e){
+  var t = e.target;
+  if (t && t.tagName === "IMG" && t.getAttribute("data-fallback") && !t.dataset.fbDone){
+    t.dataset.fbDone = "1";
+    t.src = t.getAttribute("data-fallback");
+    t.removeAttribute("srcset");
+    t.style.objectFit = "contain"; t.style.background = "#0d0e11"; t.style.padding = "18px";
+  }
+}, true);
 el("filters").addEventListener("click", function(e){
   var b = e.target.closest(".chip"); if (!b) return;
   document.querySelectorAll("#filters .chip").forEach(function(x){ x.classList.remove("on"); });
@@ -1580,8 +1704,8 @@ function memoChart(key, build){
 }
 function propTabLabel(n){ return "Pengajuan" + (n > 0 ? " (" + n + ")" : ""); }
 function dashTabsFor(){
-  if (isOwner()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"],["pengajuan", propTabLabel(((LIVE && LIVE.pengajuan) || []).length)]];
-  if (isSv()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"],["pengajuan", propTabLabel(myProposals().length)],["catat","Catat Penjualan"],["prospekSaya","Prospek Saya"],["ringkasanSaya","Ringkasan Saya"]];
+  if (isOwner()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"],["katalog","Kelola Katalog"],["pengajuan", propTabLabel(((LIVE && LIVE.pengajuan) || []).length)]];
+  if (isSv()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"],["katalog","Kelola Katalog"],["pengajuan", propTabLabel(myProposals().length)],["catat","Catat Penjualan"],["prospekSaya","Prospek Saya"],["ringkasanSaya","Ringkasan Saya"]];
   return [["ringkasan","Ringkasan"],["catat","Catat Penjualan"],["prospek","Prospek Saya"]];
 }
 function renderDashTabs(){
@@ -1658,8 +1782,9 @@ function delProspect(id){
 }
 
 function stockTable(){
-  var rows = CARS.map(function(c){
-    return "<tr><td data-l='Mobil'><b>" + c.name + "</b></td><td data-l='Tahun'>" + c.year + "</td><td data-l='KM'>" + c.km + "</td><td data-l='Harga'>" + rpShort(c.price) + "</td><td data-l='Status'>" + statusPill(c.status) + "</td></tr>";
+  var src = (LIVE && Array.isArray(LIVE.katalog) && LIVE.katalog.length) ? LIVE.katalog : CARS;
+  var rows = src.map(function(c){
+    return "<tr><td data-l='Mobil'><b>" + escHtml(c.name) + "</b></td><td data-l='Tahun'>" + escHtml(c.year) + "</td><td data-l='KM'>" + escHtml(c.km) + "</td><td data-l='Harga'>" + rpShort(+c.price || 0) + "</td><td data-l='Status'>" + statusPill(c.status) + "</td></tr>";
   }).join("");
   return '<div class="panel"><h3>Stok Showroom</h3><p class="p-sub">Unit yang tampil di katalog website publik.</p><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Mobil</th><th>Tahun</th><th>Kilometer</th><th>Harga</th><th>Status</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>";
 }
@@ -2398,6 +2523,234 @@ function decideProposal(id, ok, btn){
   }).catch(function(e){ restore(); toast(e.message); });
 }
 
+/* ================= KELOLA KATALOG (owner & supervisor) =================
+   Daftar mobil dari LIVE.katalog (load). Owner menyimpan langsung;
+   supervisor (Eva) mengirim pengajuan yang berlaku setelah disetujui
+   owner — pola yang sama dengan perubahan data lain. Foto dikompres di
+   browser (maks lebar 1200px, JPEG ~0.82) lalu diupload lewat
+   uploadCarPhoto; nilai photo hasil upload dikirim ke addCar/updCar. */
+var katEditId = null, katPhotoB64 = null, katPhotoPrev = "", katDelId = null, katBusy = false;
+function katBlank(){ return { name:"", year:"", trans:"Manual", color:"", price:"", km:"-", status:"Tersedia", photo:"" }; }
+var katForm = katBlank();
+function katReset(){ katEditId = null; katPhotoB64 = null; katPhotoPrev = ""; katForm = katBlank(); }
+function katScrollForm(){ var p = el("kat-form-panel"); if (p) p.scrollIntoView({ behavior:"smooth", block:"start" }); }
+function katPriceFmt(digits){ return digits ? String(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : ""; }
+
+function buildKatalog(){
+  var list = (LIVE && Array.isArray(LIVE.katalog)) ? LIVE.katalog : null;
+  var note = isSv()
+    ? '<div class="sv-note" style="margin:0 0 16px">Perubahan katalog yang Anda buat (tambah, ubah, hapus) akan dikirim sebagai <b>pengajuan</b> dan baru tampil di website setelah disetujui owner. Foto yang Anda upload langsung tersimpan dan ikut dalam pengajuan.</div>'
+    : "";
+  var rows;
+  if (list === null){
+    rows = '<p style="color:var(--ink-2)">Data katalog belum diterima dari server. Tekan Muat Ulang Data; bila tetap kosong, backend katalog belum aktif.</p>';
+  } else if (!list.length){
+    rows = '<p style="color:var(--ink-2)">Belum ada mobil di katalog. Tambahkan mobil pertama lewat formulir di bawah.</p>';
+  } else {
+    rows = list.map(function(c){
+      var thumb = normPhoto(c.photoUrl) || (ASSET_BASE + "assets/logo.webp");
+      return '<div class="kat-row">' +
+        '<img class="kat-thumb" src="' + escHtml(thumb) + '" alt="Foto ' + escHtml(c.name) + '" loading="lazy" data-fallback="' + ASSET_BASE + '../assets/logo.webp" />' +
+        '<div class="kat-info"><b>' + escHtml(c.name) + (c.year ? " " + escHtml(c.year) : "") + "</b> " + statusPill(c.status) +
+        '<div class="kat-meta">' + escHtml(c.trans || "-") + " &middot; " + escHtml(c.color || "-") + " &middot; " + escHtml(kmLabel(c.km)) + "</div>" +
+        '<div class="kat-price">' + rp(+c.price || 0) + ' <span class="nego-tag">NEGO</span></div>' +
+        (c.slug ? '<div class="kat-meta">Halaman detail: /mobil/' + escHtml(c.slug) + "/</div>" : "") +
+        "</div>" +
+        '<div class="kat-actions"><button class="btn btn-ghost btn-sm" type="button" data-act="katEdit" data-arg="' + escHtml(c.id) + '">Ubah</button>' +
+        '<button class="del-link" type="button" data-act="katDel" data-arg="' + escHtml(c.id) + '">Hapus</button></div></div>';
+    }).join("");
+  }
+  var transOpts = ["Manual", "A/T", "CVT"];
+  if (transOpts.indexOf(katForm.trans) < 0) transOpts.push(katForm.trans);
+  var statusOpts = ["Tersedia", "Booked", "Terjual"];
+  function opts(list2, cur){ return list2.map(function(o){ return '<option value="' + escHtml(o) + '"' + (o === cur ? " selected" : "") + ">" + escHtml(o) + "</option>"; }).join(""); }
+  var editing = katEditId != null;
+  return '<div style="height:20px"></div>' + note +
+    '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">' +
+    '<div><h3>Kelola Katalog</h3><p class="p-sub" style="margin-bottom:0">Mobil di daftar ini tampil di Beranda, halaman Katalog, dan pilihan Simulasi Kredit. Status <b>Terjual</b> menyembunyikan mobil dari website publik.</p></div>' +
+    '<button class="btn btn-gold btn-sm" type="button" data-act="katAdd">+ Tambah Mobil</button></div>' +
+    '<div style="margin-top:8px">' + rows + "</div></div>" +
+    '<div class="panel" id="kat-form-panel"><h3>' + (editing ? "Ubah Mobil" : "Tambah Mobil Baru") + "</h3>" +
+    '<p class="p-sub">' + (isSv() ? "Isi data mobil lalu kirim — perubahan menunggu persetujuan owner sebelum tampil di website." : "Mobil yang disimpan langsung tampil di katalog website.") + "</p>" +
+    '<form id="kat-form"><div class="form-grid">' +
+    '<div class="field"><label for="kat-name">Nama Mobil</label><input type="text" id="kat-name" required placeholder="mis. Avanza 1.5 G" value="' + escHtml(katForm.name) + '" /></div>' +
+    '<div class="field"><label for="kat-year">Tahun</label><input type="number" id="kat-year" required min="1980" max="2100" placeholder="mis. 2021" value="' + escHtml(katForm.year) + '" /></div>' +
+    '<div class="field"><label for="kat-trans">Transmisi</label><select id="kat-trans">' + opts(transOpts, katForm.trans) + "</select></div>" +
+    '<div class="field"><label for="kat-color">Warna</label><input type="text" id="kat-color" placeholder="mis. Putih" value="' + escHtml(katForm.color) + '" /></div>' +
+    '<div class="field"><label for="kat-price">Harga (Rp)</label><input type="text" id="kat-price" required inputmode="numeric" placeholder="mis. 150.000.000" value="' + escHtml(katPriceFmt(katForm.price)) + '" /><div class="hint">Tampil di website dengan label NEGO.</div></div>' +
+    '<div class="field"><label for="kat-km">Kilometer (KM)</label><input type="text" id="kat-km" placeholder="mis. 45.000 — atau - bila tidak tahu" value="' + escHtml(katForm.km) + '" /></div>' +
+    '<div class="field"><label for="kat-status">Status</label><select id="kat-status">' + opts(statusOpts, katForm.status) + "</select></div>" +
+    '<div class="field"><label for="kat-photo">Foto Mobil</label><input type="file" id="kat-photo" accept="image/*" />' +
+    '<div class="hint" id="kat-photo-info">' + (editing && katForm.photo && !katPhotoB64 ? "Foto saat ini tetap dipakai bila tidak memilih foto baru. " : "") + "Foto otomatis dikompres (maks lebar 1200px) sebelum diupload.</div>" +
+    '<img class="kat-photo-prev' + (katPhotoPrev ? "" : " hidden") + '" id="kat-photo-prev" src="' + escHtml(katPhotoPrev) + '" alt="Pratinjau foto mobil" data-fallback="' + ASSET_BASE + '../assets/logo.webp" /></div>' +
+    "</div>" +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="btn btn-gold" id="kat-btn">' + (isSv() ? "Kirim Pengajuan" : (editing ? "Simpan Perubahan" : "Simpan Mobil")) + "</button>" +
+    (editing ? '<button type="button" class="btn btn-ghost" data-act="katCancel">Batal Ubah</button>' : "") +
+    "</div></form></div>";
+}
+
+function wireKatalog(){
+  var form = el("kat-form"); if (!form) return;
+  function bind(id, key){
+    var n = el(id); if (!n) return;
+    n.addEventListener("input", function(){ katForm[key] = n.value; });
+    n.addEventListener("change", function(){ katForm[key] = n.value; });
+  }
+  bind("kat-name", "name"); bind("kat-year", "year"); bind("kat-trans", "trans");
+  bind("kat-color", "color"); bind("kat-km", "km"); bind("kat-status", "status");
+  var price = el("kat-price");
+  price.addEventListener("input", function(){
+    var digits = price.value.replace(/\D/g, "");
+    katForm.price = digits;
+    price.value = katPriceFmt(digits);
+  });
+  el("kat-photo").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if (f) katCompressPhoto(f);
+  });
+  form.addEventListener("submit", function(e){ e.preventDefault(); katSave(); });
+}
+
+/* Kompres foto di browser: maks lebar 1200px, JPEG kualitas 0.82. */
+function katCompressPhoto(file){
+  if (file.type && file.type.indexOf("image/") !== 0){ toast("File yang dipilih bukan foto. Pilih file gambar (JPG/PNG)."); return; }
+  var info = el("kat-photo-info");
+  if (info) info.textContent = "Memproses foto…";
+  function draw(src, w, h){
+    var scale = Math.min(1, 1200 / w);
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.getContext("2d").drawImage(src, 0, 0, canvas.width, canvas.height);
+    var dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+    katPhotoB64 = dataUrl.split(",")[1] || "";
+    katPhotoPrev = dataUrl;
+    var prev = el("kat-photo-prev");
+    if (prev){ prev.src = dataUrl; prev.classList.remove("hidden"); }
+    if (info) info.textContent = "Foto siap diupload (" + canvas.width + "×" + canvas.height + "px, ±" + Math.max(1, Math.round(katPhotoB64.length * 3 / 4 / 1024)) + " KB).";
+  }
+  function fail(){ if (info) info.textContent = "Foto tidak bisa dibaca di browser ini."; toast("Foto tidak bisa dibaca di browser ini. Coba foto JPG/PNG lain."); }
+  if (window.createImageBitmap){
+    createImageBitmap(file, { imageOrientation: "from-image" }).then(function(bmp){
+      draw(bmp, bmp.width, bmp.height);
+      if (bmp.close) bmp.close();
+    }).catch(function(){ katPhotoViaImg(file, draw, fail); });
+  } else {
+    katPhotoViaImg(file, draw, fail);
+  }
+}
+function katPhotoViaImg(file, draw, fail){
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function(){ draw(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); };
+  img.onerror = function(){ URL.revokeObjectURL(url); fail(); };
+  img.src = url;
+}
+
+function katSave(){
+  if (katBusy) return;
+  var name = String(katForm.name || "").trim();
+  var year = parseInt(katForm.year, 10);
+  var price = parseInt(String(katForm.price || "").replace(/\D/g, ""), 10) || 0;
+  if (!name){ toast("Isi nama mobil dulu."); return; }
+  if (!(year >= 1980 && year <= 2100)){ toast("Isi tahun mobil yang benar, mis. 2021."); return; }
+  if (!(price > 0)){ toast("Isi harga mobil yang benar."); return; }
+  var editing = katEditId != null;
+  var btn = el("kat-btn");
+  katBusy = true;
+  if (btn){ btn.disabled = true; btn.textContent = katPhotoB64 ? "Mengupload foto…" : "Menyimpan…"; }
+  var photoPromise = katPhotoB64
+    ? api("uploadCarPhoto", { data: katPhotoB64 }).then(function(r){ return (r && (r.photoId || r.photo)) || ""; })
+    : Promise.resolve(katForm.photo || "");
+  photoPromise.then(function(photoId){
+    if (btn) btn.textContent = "Menyimpan…";
+    var payload = {
+      name: name, year: year, trans: katForm.trans, color: String(katForm.color || "").trim(),
+      price: price, km: String(katForm.km || "").trim() || "-", status: katForm.status, photo: photoId
+    };
+    if (editing) payload.id = katEditId;
+    return api(editing ? "updCar" : "addCar", payload).then(function(res){
+      var pending = !!(res && res.pending);
+      if (!pending && LIVE && Array.isArray(LIVE.katalog)){
+        if (editing){
+          LIVE.katalog = LIVE.katalog.map(function(c){
+            if (String(c.id) !== String(katEditId)) return c;
+            var m = {}; for (var k in c) m[k] = c[k];
+            for (var k2 in payload) m[k2] = payload[k2];
+            if (katPhotoPrev) m.photoUrl = katPhotoPrev;
+            return m;
+          });
+        } else {
+          var added = {}; for (var k3 in payload) added[k3] = payload[k3];
+          added.id = (res && res.id) || ("baru-" + Date.now());
+          added.photoUrl = katPhotoPrev || "";
+          added.slug = (res && res.slug) || "";
+          LIVE.katalog.push(added);
+        }
+        touchData();
+      }
+      katBusy = false;
+      katReset();
+      renderDashTabs(); renderDash();
+      toast(pending ? ((res && res.msg) || "Pengajuan dikirim ke owner untuk persetujuan.")
+                    : (editing ? "Perubahan mobil tersimpan dan tampil di katalog website." : "Mobil tersimpan dan tampil di katalog website."));
+      bgReload();
+    });
+  }).catch(function(e){
+    katBusy = false;
+    if (btn){ btn.disabled = false; btn.textContent = isSv() ? "Kirim Pengajuan" : (editing ? "Simpan Perubahan" : "Simpan Mobil"); }
+    toast(e.message);
+  });
+}
+
+function katEdit(id){
+  var c = ((LIVE && LIVE.katalog) || []).filter(function(x){ return String(x.id) === String(id); })[0];
+  if (!c) return;
+  katEditId = c.id;
+  katPhotoB64 = null;
+  katPhotoPrev = normPhoto(c.photoUrl);
+  katForm = {
+    name: c.name || "", year: c.year || "", trans: c.trans || "Manual", color: c.color || "",
+    price: String(+c.price || ""), km: (c.km == null || c.km === "") ? "-" : String(c.km),
+    status: c.status === "Ready" ? "Tersedia" : (c.status || "Tersedia"), photo: c.photo || ""
+  };
+  renderDash();
+  katScrollForm();
+}
+function katAskDel(id){
+  var c = ((LIVE && LIVE.katalog) || []).filter(function(x){ return String(x.id) === String(id); })[0];
+  if (!c) return;
+  katDelId = c.id;
+  el("sale-modal").innerHTML =
+    '<div class="modal-back" data-act="closeSaleBg" style="place-items:center;padding:20px"><div class="modal" style="max-width:420px;border-radius:18px">' +
+    '<div style="padding:26px 24px;text-align:center">' +
+    '<h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Hapus mobil ini dari katalog?</h3>' +
+    '<p style="color:var(--ink-2);margin:0 0 6px"><b>' + escHtml(c.name) + (c.year ? " " + escHtml(c.year) : "") + "</b> &middot; " + rp(+c.price || 0) + "</p>" +
+    '<p style="color:var(--ink-2);margin:0 0 20px;font-size:14px">' + (isSv() ? "Penghapusan ini akan dikirim sebagai pengajuan ke owner dan baru berlaku setelah disetujui." : "Mobil akan hilang dari Beranda, halaman Katalog, dan Simulasi Kredit. Bila unit hanya terjual, lebih baik ubah statusnya menjadi Terjual.") + "</p>" +
+    '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-ghost" data-act="closeSale">Batal</button>' +
+    '<button class="btn" id="kat-del-btn" style="background:var(--red);color:#fff" data-act="katDelYes">Ya, Hapus</button></div>' +
+    "</div></div></div>";
+  el("sale-modal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function katDoDel(){
+  if (katDelId == null) return;
+  var id = katDelId;
+  var btn = el("kat-del-btn"); if (btn){ btn.disabled = true; btn.textContent = "Menghapus…"; }
+  api("delCar", { id: id }).then(function(res){
+    var pending = !!(res && res.pending);
+    if (!pending && LIVE && Array.isArray(LIVE.katalog)){
+      LIVE.katalog = LIVE.katalog.filter(function(x){ return String(x.id) !== String(id); });
+      if (String(katEditId) === String(id)) katReset();
+      touchData();
+    }
+    katDelId = null;
+    closeSaleModal(); renderDashTabs(); renderDash();
+    toast(pending ? ((res && res.msg) || "Pengajuan dikirim ke owner untuk persetujuan.") : "Mobil dihapus dari katalog website.");
+    bgReload();
+  }).catch(function(e){ katDelId = null; closeSaleModal(); toast(e.message); });
+}
+
 function renderDash(){
   var c = el("dash-content");
   var note = el("dash-note");
@@ -2413,6 +2766,11 @@ function renderDash(){
 
   if (dashTab === "pengajuan"){
     c.innerHTML = buildPengajuan();
+    return;
+  }
+  if (dashTab === "katalog" && canManage()){
+    c.innerHTML = buildKatalog();
+    wireKatalog();
     return;
   }
   if (canManage() && (dashTab === "ringkasan" || dashTab === "penjualan" || dashTab === "prospek" || dashTab === "tim" || dashTab === "data")){
@@ -2599,6 +2957,7 @@ document.addEventListener("keydown", function(e){
   if (e.key !== "Escape") return;
   if (!el("wa-modal").classList.contains("hidden")) closeWaPicker();
   if (!el("sale-modal").classList.contains("hidden")) closeSaleModal();
+  if (!el("car-modal").classList.contains("hidden")) closeCarDetail();
 });
 
 /* ================= CLICK DISPATCHER =================
@@ -2639,6 +2998,14 @@ document.addEventListener("click", function(e){
     case "waPicker": openWaPicker(t.getAttribute("data-wa-text")); break;
     case "closeWa": closeWaPicker(); break;
     case "closeWaBg": if (e.target === t) closeWaPicker(); break;
+    case "carDetail": openCarDetail(arg); break;
+    case "closeCar": closeCarDetail(); break;
+    case "closeCarBg": if (e.target === t) closeCarDetail(); break;
+    case "katAdd": katReset(); renderDash(); katScrollForm(); break;
+    case "katEdit": katEdit(arg); break;
+    case "katCancel": katReset(); renderDash(); break;
+    case "katDel": katAskDel(arg); break;
+    case "katDelYes": katDoDel(); break;
     case "delSale": askDelSale(arg); break;
     case "approveProp": decideProposal(arg, true, t); break;
     case "rejectProp": decideProposal(arg, false, t); break;
@@ -2651,6 +3018,7 @@ document.addEventListener("click", function(e){
 /* ================= INIT ================= */
 el("wa-modal").addEventListener("click", function(e){ if (e.target.closest && e.target.closest(".wa-opt")) closeWaPicker(); });
 renderCars();
+loadPublicCars();
 showView("login");
 </script>
 </body>

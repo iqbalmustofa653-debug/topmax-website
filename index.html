@@ -302,6 +302,23 @@
   .lb-prev{left:18px;top:50%;transform:translateY(-50%)}
   .lb-next{right:18px;top:50%;transform:translateY(-50%)}
 
+  /* ---------- Pilihan kontak Chat WA (dari tombol sticky) ---------- */
+  .wa-back{position:fixed;inset:0;background:rgba(8,9,12,.7);z-index:96;display:flex;align-items:flex-end;justify-content:center}
+  .wa-sheet{background:var(--dark);color:var(--on-dark);width:100%;max-width:480px;border:1px solid rgba(238,201,95,.45);border-bottom:0;border-radius:18px 18px 0 0;padding:18px 18px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));box-shadow:0 -14px 44px rgba(0,0,0,.5)}
+  @media (min-width:720px){.wa-back{align-items:center;padding:20px}.wa-sheet{border-radius:18px;border-bottom:1px solid rgba(238,201,95,.45)}}
+  .wa-sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .wa-sheet-title{font-family:"Archivo",sans-serif;font-weight:900;font-size:18px;color:#fff;line-height:1.2}
+  .wa-sheet-sub{font-size:13.5px;color:var(--on-dark-2);margin-top:2px}
+  .wa-x{width:38px;height:38px;min-height:38px;border-radius:50%;border:1.5px solid rgba(238,201,95,.6);background:transparent;color:#eec95f;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
+  .wa-opt{display:flex;align-items:center;gap:12px;padding:11px 6px;border-bottom:1px solid rgba(255,255,255,.09);text-decoration:none;color:var(--on-dark);min-height:3.4rem;border-radius:8px}
+  .wa-opt:last-child{border-bottom:0}
+  .wa-opt:hover,.wa-opt:active{background:rgba(255,255,255,.06)}
+  .wa-av{width:42px;height:42px;border-radius:50%;background:var(--gold);color:#171106;display:grid;place-items:center;font-family:"Archivo",sans-serif;font-weight:900;font-size:14px;flex:none}
+  .wa-opt-tx{display:flex;flex-direction:column;line-height:1.25;flex:1;min-width:0}
+  .wa-opt-tx b{color:#fff;font-size:15.5px}
+  .wa-opt-tx span{font-size:13px;color:var(--on-dark-2)}
+  .wa-opt>svg{color:#25d366;flex:none}
+
   /* ---------- Tim Marketing ---------- */
   .grid-tim{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
   .tim-card{background:var(--dark);border:1px solid var(--gold);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;color:var(--on-dark)}
@@ -619,8 +636,15 @@
     .ow-kpis{grid-template-columns:repeat(2,1fr)}
     .dash-hero{flex-direction:column;align-items:flex-start;gap:12px;padding:18px}
     .dash-hero-logo{height:72px}
-    .dash-top-in{flex-wrap:wrap}
-    .dash-logo{height:50px}
+    .dash-top-in{flex-wrap:wrap;padding:8px 0;gap:10px}
+    .dash-logo{height:38px}
+    .dash-brand{gap:9px}
+    .dash-top .brand-name{font-size:15px}
+    .dash-top .brand-sub{font-size:9.5px;letter-spacing:.1em}
+    .dash-top .avatar{width:32px;height:32px;font-size:12.5px}
+    .dash-top .user-chip{gap:8px}
+    .dash-top .user-chip .rl{font-size:10.5px}
+    .dash-top .btn-sm{padding:6px 12px;font-size:12.5px;min-height:2rem;border-radius:8px}
     .foot-grid{flex-direction:column;gap:26px}
     .searchbox{margin-left:0;flex:1 1 100%}
     .searchbox input{width:100%}
@@ -672,6 +696,9 @@
     .prog-cell{min-width:150px}
     .brand-name{font-size:16px}
     .user-chip .nm{font-size:13.5px}
+    .dash-logo{height:34px}
+    .dash-top .brand-name{font-size:14px}
+    .dash-top .user-chip .nm{font-size:12.5px}
   }
 </style>
 </head>
@@ -1081,12 +1108,14 @@
     </div>
   </footer>
 
-  <a class="wa-sticky" href="https://wa.me/6282228528843?text=Halo%2C%20saya%20dapat%20informasi%20dari%20website%20Topmax%20Car%20Indonesia.%20Saya%20mau%20bertanya%20tentang%20mobil%20yang%20tersedia." target="_blank" rel="noopener" aria-label="Chat WhatsApp dengan tim Topmax Car Indonesia"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91A9.86 9.86 0 0 0 12.04 2m0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.25 8.24m4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.34-.58.34-1.07.25-1.18-.09-.1-.23-.16-.48-.28"/></svg>Chat WA</a>
+  <a class="wa-sticky" href="#" data-act="waPicker" role="button" aria-haspopup="dialog" aria-label="Chat WhatsApp — pilih kontak tim Topmax Car Indonesia"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91A9.86 9.86 0 0 0 12.04 2m0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.25 8.24m4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.34-.58.34-1.07.25-1.18-.09-.1-.23-.16-.48-.28"/></svg>Chat WA</a>
 </div>
 
 <!-- Car detail modal -->
 <div id="car-modal" class="hidden"></div>
 <div id="lb-modal" class="hidden"></div>
+<div id="wa-modal" class="hidden"></div>
+<div id="sale-modal" class="hidden"></div>
 
 <!-- ================= LOGIN ================= -->
 <div id="view-login" class="hidden">
@@ -2334,19 +2363,30 @@ function renderDash(){
     var mine = LIVE.sales.filter(function(s){ return s.mid === CRED.cid; }).slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); });
     var myMonth = monthSales(0).filter(function(s){ return s.mid === CRED.cid; });
     var srows2 = mine.map(function(s){
-      return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Harga'>" + rp(s.price) + "</td></tr>";
+      return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Harga'>" + rp(s.price) + "</td><td data-l='Aksi'>" + (s.id ? '<button class="del-link" type="button" data-act="delSale" data-arg="' + escHtml(s.id) + '">Hapus</button>' : "&mdash;") + "</td></tr>";
     }).join("");
     c.innerHTML = '<div style="height:20px"></div><div class="two-col">' +
       '<div class="panel"><h3>Catat Penjualan Baru</h3><p class="p-sub">Penjualan tersimpan langsung ke spreadsheet Topmax dan menambah pencapaian target Anda.</p>' +
       '<form id="sale-form"><div class="form-grid">' +
       '<div class="field"><label for="sf-date">Tanggal</label><input type="date" id="sf-date" value="' + todayStr() + '" required /></div>' +
-      '<div class="field"><label for="sf-car">Mobil Terjual</label><select id="sf-car">' + CARS.map(function(x){ return '<option value="' + escHtml(x.name) + '">' + escHtml(x.name) + " (" + x.year + ")</option>"; }).join("") + "</select></div>" +
+      '<div class="field"><label for="sf-car">Mobil Terjual</label><select id="sf-car">' + CARS.map(function(x){ return '<option value="' + escHtml(x.name) + '">' + escHtml(x.name) + " (" + x.year + ")</option>"; }).join("") + '<option value="__custom">Lainnya — tulis sendiri (custom)</option>' + "</select></div>" +
+      '<div class="field hidden" id="sf-car-custom-wrap"><label for="sf-car-custom">Nama Mobil (custom)</label><input type="text" id="sf-car-custom" placeholder="mis. Avanza 1.5 G (2021)" /></div>' +
       '<div class="field"><label for="sf-price">Harga Deal (Rp)</label><input type="number" id="sf-price" required min="1000000" step="500000" placeholder="mis. 565000000" /></div>' +
       '</div><button type="submit" class="btn btn-gold" id="sf-btn">Simpan Penjualan</button></form></div>' +
-      '<div class="panel"><h3>Riwayat Penjualan Saya</h3><p class="p-sub">Bulan ini: <b>' + rp(sumPrice(myMonth)) + "</b> &middot; " + myMonth.length + ' unit</p>' + (srows2 ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Harga</th></tr></thead><tbody>' + srows2 + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat.</p>') + "</div></div>";
+      '<div class="panel"><h3>Riwayat Penjualan Saya</h3><p class="p-sub">Bulan ini: <b>' + rp(sumPrice(myMonth)) + "</b> &middot; " + myMonth.length + ' unit</p>' + (srows2 ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Harga</th><th>Aksi</th></tr></thead><tbody>' + srows2 + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat.</p>') + "</div></div>";
+    el("sf-car").addEventListener("change", function(){
+      var custom = el("sf-car").value === "__custom";
+      el("sf-car-custom-wrap").classList.toggle("hidden", !custom);
+      if (custom) el("sf-car-custom").focus();
+    });
     el("sale-form").addEventListener("submit", function(e){
       e.preventDefault();
-      var payload = { date: el("sf-date").value || todayStr(), car: el("sf-car").value, price: parseInt(el("sf-price").value, 10) || 0 };
+      var carVal = el("sf-car").value;
+      if (carVal === "__custom"){
+        carVal = el("sf-car-custom").value.trim();
+        if (!carVal){ toast("Tulis nama mobil custom dulu."); return; }
+      }
+      var payload = { date: el("sf-date").value || todayStr(), car: carVal, price: parseInt(el("sf-price").value, 10) || 0 };
       if (!(payload.price > 0)){ toast("Isi harga deal yang benar."); return; }
       var btn = el("sf-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
       api("addSale", payload).then(function(){ return api("load"); }).then(function(d){
@@ -2390,6 +2430,67 @@ function renderDash(){
   wireMkHome();
 }
 
+/* ================= PILIHAN KONTAK CHAT WA (tombol sticky) ================= */
+var WA_TEXT = "Halo%2C%20saya%20dapat%20informasi%20dari%20website%20Topmax%20Car%20Indonesia.%20Saya%20mau%20bertanya%20tentang%20mobil%20yang%20tersedia.";
+var WA_CONTACTS = [
+  { name:"Ezra", role:"Owner", phone:"082228528843", num:"6282228528843" },
+  { name:"Aini", role:"Marketing", phone:"082338444558", num:"6282338444558" },
+  { name:"Monica", role:"Marketing", phone:"082338011509", num:"6282338011509" },
+  { name:"Zicho", role:"Marketing", phone:"082144117768", num:"6282144117768" },
+  { name:"Ricki", role:"Marketing", phone:"081233930001", num:"6281233930001" },
+  { name:"Zulfikar", role:"Marketing", phone:"081233930002", num:"6281233930002" }
+];
+function openWaPicker(){
+  var ico = '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91A9.86 9.86 0 0 0 12.04 2m0 18.13h-.01a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.25 8.24m4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.81-1.18.34-.58.34-1.07.25-1.18-.09-.1-.23-.16-.48-.28"/></svg>';
+  el("wa-modal").innerHTML =
+    '<div class="wa-back" data-act="closeWaBg"><div class="wa-sheet" role="dialog" aria-modal="true" aria-label="Pilih kontak WhatsApp">' +
+    '<div class="wa-sheet-head"><div><div class="wa-sheet-title">Chat WhatsApp</div><div class="wa-sheet-sub">Pilih owner atau marketing yang ingin Anda hubungi.</div></div>' +
+    '<button class="wa-x" data-act="closeWa" aria-label="Tutup pilihan kontak">&times;</button></div>' +
+    WA_CONTACTS.map(function(ct){
+      return '<a class="wa-opt" href="https://wa.me/' + ct.num + "?text=" + WA_TEXT + '" target="_blank" rel="noopener">' +
+        '<span class="wa-av">' + initials(ct.name) + "</span>" +
+        '<span class="wa-opt-tx"><b>' + ct.name + "</b><span>" + ct.role + " &middot; " + ct.phone + "</span></span>" + ico + "</a>";
+    }).join("") +
+    "</div></div>";
+  el("wa-modal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function closeWaPicker(){ el("wa-modal").classList.add("hidden"); el("wa-modal").innerHTML = ""; document.body.style.overflow = ""; }
+
+/* ================= HAPUS PENJUALAN (marketing) ================= */
+var pendingDelSale = null;
+function askDelSale(id){
+  var s = (LIVE.sales || []).filter(function(x){ return String(x.id) === String(id); })[0]; if (!s) return;
+  if (!isOwner() && CRED && s.mid !== CRED.cid){ toast("Penjualan ini bukan milik Anda."); return; }
+  pendingDelSale = s.id;
+  el("sale-modal").innerHTML =
+    '<div class="modal-back" data-act="closeSaleBg" style="place-items:center;padding:20px"><div class="modal" style="max-width:420px;border-radius:18px">' +
+    '<div style="padding:26px 24px;text-align:center">' +
+    '<h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Hapus penjualan ini?</h3>' +
+    '<p style="color:var(--ink-2);margin:0 0 6px"><b>' + escHtml(s.car) + "</b> &middot; " + rp(s.price) + "<br />" + fmtDate(s.date) + "</p>" +
+    '<p style="color:var(--ink-2);margin:0 0 20px;font-size:14px">Penjualan akan dihapus dari spreadsheet dan pencapaian target Anda ikut berkurang.</p>' +
+    '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-ghost" data-act="closeSale">Batal</button>' +
+    '<button class="btn" id="ds-btn" style="background:var(--red);color:#fff" data-act="delSaleYes">Ya, Hapus</button></div>' +
+    "</div></div></div>";
+  el("sale-modal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function closeSaleModal(){ pendingDelSale = null; el("sale-modal").classList.add("hidden"); el("sale-modal").innerHTML = ""; document.body.style.overflow = ""; }
+function doDelSale(){
+  if (pendingDelSale == null) return;
+  var id = pendingDelSale;
+  var btn = el("ds-btn"); if (btn){ btn.disabled = true; btn.textContent = "Menghapus…"; }
+  api("delSale", { id: id }).then(function(){ return api("load"); }).then(function(d){
+    LIVE = d; lastLoaded = new Date(); closeSaleModal(); renderDash();
+    toast("Penjualan dihapus dari spreadsheet.");
+  }).catch(function(e){ closeSaleModal(); toast(e.message); });
+}
+document.addEventListener("keydown", function(e){
+  if (e.key !== "Escape") return;
+  if (!el("wa-modal").classList.contains("hidden")) closeWaPicker();
+  if (!el("sale-modal").classList.contains("hidden")) closeSaleModal();
+});
+
 /* ================= CLICK DISPATCHER =================
    Semua tombol memakai data-act/data-arg dan diikat di sini lewat
    addEventListener — bukan atribut onclick inline — supaya klik tetap
@@ -2430,10 +2531,18 @@ document.addEventListener("click", function(e){
     case "chatPr": chatProspect(arg); break;
     case "delLive": delLiveRow(arg); break;
     case "saveMk": saveMkRow(arg); break;
+    case "waPicker": openWaPicker(); break;
+    case "closeWa": closeWaPicker(); break;
+    case "closeWaBg": if (e.target === t) closeWaPicker(); break;
+    case "delSale": askDelSale(arg); break;
+    case "delSaleYes": doDelSale(); break;
+    case "closeSale": closeSaleModal(); break;
+    case "closeSaleBg": if (e.target === t) closeSaleModal(); break;
   }
 });
 
 /* ================= INIT ================= */
+el("wa-modal").addEventListener("click", function(e){ if (e.target.closest && e.target.closest(".wa-opt")) closeWaPicker(); });
 renderCars();
 fillSimCars();
 updateSim();

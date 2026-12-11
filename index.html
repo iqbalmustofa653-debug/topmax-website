@@ -1510,9 +1510,13 @@ function doLogin(){
     ME = res.me || null;
     var r = res.role || (ME && ME.role) || "";
     if (r === "sv" && CRED) CRED.role = "sv";
+    /* Backend kini menyertakan data dashboard lengkap di field "data" pada
+       respons login — pakai langsung supaya login cukup satu panggilan
+       server. Hanya bila field itu tidak ada, ambil lewat load(). */
+    if (res && res.data) return res.data;
     return api("load");
   }).then(function(data){
-    LIVE = data; lastLoaded = new Date();
+    setLive(data);
     setLoginBusy(false);
     el("login-pin").value = "";
     openDashboard();
@@ -1546,9 +1550,10 @@ function doRegister(){
     return api("login");
   }).then(function(res){
     ME = res.me || { id: CRED.cid, name: name };
+    if (res && res.data) return res.data;
     return api("load");
   }).then(function(data){
-    LIVE = data; lastLoaded = new Date();
+    setLive(data);
     btn.disabled = false; btn.textContent = "Daftar & Masuk";
     namesState = "idle";
     el("reg-box").classList.add("hidden");
@@ -1609,11 +1614,66 @@ function refreshLive(){
   var btn = el("btn-refresh");
   if (btn){ btn.disabled = true; btn.textContent = "Memuat…"; }
   api("load").then(function(d){
-    LIVE = d; lastLoaded = new Date(); renderDash();
+    setLive(d); renderDash();
     toast("Data diperbarui dari spreadsheet.");
   }).catch(function(e){ toast(e.message); }).then(function(){
     if (btn){ btn.disabled = false; btn.textContent = "Muat Ulang Data"; }
   });
+}
+
+/* ================= PERFORMA DASHBOARD =================
+   dataVersion naik setiap kali isi LIVE berubah; dipakai untuk memutuskan
+   apakah grafik perlu digambar ulang. */
+var dataVersion = 0;
+function setLive(d){ LIVE = d; lastLoaded = new Date(); dataVersion++; }
+function touchData(){ lastLoaded = new Date(); dataVersion++; }
+
+/* Muat ulang data di latar belakang: tidak memblokir layar dan tanpa
+   spinner penuh. Panggilan yang berurutan digabung menjadi satu; bila satu
+   muat ulang sedang berjalan, cukup antrikan satu lagi sesudahnya.
+   Tampilan diperbarui saat data baru tiba — kecuali pengguna sedang
+   mengetik di formulir dashboard, supaya ketikannya tidak hilang (data
+   tetap tersimpan di memori dan tampil pada render berikutnya). */
+var bgTimer = null, bgBusy = false, bgQueued = false;
+function bgReload(){
+  if (!CRED) return;
+  if (bgBusy){ bgQueued = true; return; }
+  if (bgTimer) return;
+  bgTimer = setTimeout(function(){
+    bgTimer = null;
+    bgBusy = true;
+    api("load").then(function(d){
+      setLive(d);
+      var dc = el("dash-content"), a = document.activeElement;
+      var typing = !!(a && dc && dc.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+      if (!typing && !el("view-dashboard").classList.contains("hidden")){ renderDashTabs(); renderDash(); }
+    }).catch(function(){ /* gagal diam-diam: data lokal tetap tampil */ }).then(function(){
+      bgBusy = false;
+      if (bgQueued){ bgQueued = false; bgReload(); }
+    });
+  }, 300);
+}
+
+/* Umpan balik ringan untuk tombol aksi: nonaktif sesaat + label berubah,
+   supaya klik terasa langsung merespons. Mengembalikan fungsi pemulih. */
+function busyBtn(btn, label){
+  if (!btn) return function(){};
+  var old = btn.textContent;
+  btn.disabled = true;
+  if (label) btn.textContent = label;
+  return function(){ btn.disabled = false; btn.textContent = old; };
+}
+
+/* Grafik SVG adalah bagian termahal saat render; hasilnya disimpan dan
+   dipakai ulang selama data belum berubah (dataVersion sama), jadi pindah
+   tab atau ruangan tidak menggambar ulang grafik yang sama. */
+var chartMemo = {};
+function memoChart(key, build){
+  var m = chartMemo[key];
+  if (m && m.ver === dataVersion) return m.html;
+  var html = build();
+  chartMemo[key] = { ver: dataVersion, html: html };
+  return html;
 }
 function propTabLabel(n){ return "Pengajuan" + (n > 0 ? " (" + n + ")" : ""); }
 function dashTabsFor(){
@@ -1666,19 +1726,32 @@ function prospectsTable(list, editable){
 function cycleStatus(id){
   var order = ["Baru","Follow-up","Survey","Nego","Deal","Batal"];
   var p = LIVE.pr.filter(function(x){ return x.id === id; })[0]; if (!p) return;
-  var next = order[(order.indexOf(p.status) + 1) % order.length];
+  var prev = p.status;
+  var next = order[(order.indexOf(prev) + 1) % order.length];
+  /* Tampilan berubah seketika dari data lokal; server menyusul di belakang. */
+  p.status = next; renderDash();
   api("setPr", { id: id, status: next }).then(function(){
-    p.status = next; renderDash();
     toast("Status " + p.name + " diubah menjadi " + next + " — tersimpan di spreadsheet.");
-  }).catch(function(e){ toast(e.message); });
+    bgReload();
+  }).catch(function(e){
+    p.status = prev; renderDash();
+    toast(e.message);
+  });
 }
 function delProspect(id){
-  var p = LIVE.pr.filter(function(x){ return x.id === id; })[0]; if (!p) return;
+  var idx = -1, p = null;
+  LIVE.pr.forEach(function(x, i){ if (x.id === id){ idx = i; p = x; } });
+  if (!p) return;
+  LIVE.pr.splice(idx, 1);
+  renderDash();
   api("delPr", { id: id }).then(function(){
-    LIVE.pr = LIVE.pr.filter(function(x){ return x.id !== id; });
-    renderDash();
     toast("Prospek " + p.name + " dihapus dari spreadsheet.");
-  }).catch(function(e){ toast(e.message); });
+    bgReload();
+  }).catch(function(e){
+    LIVE.pr.splice(Math.min(idx, LIVE.pr.length), 0, p);
+    renderDash();
+    toast(e.message);
+  });
 }
 
 function stockTable(){
@@ -1920,9 +1993,9 @@ function buildMkHome(){
     '<p class="mk-sub" style="margin-top:5px">Butuh ' + rp(Math.max(0, targetRp - myOmset)) + " atau " + Math.max(0, targetUnit - mySales.length) + " unit lagi &middot; sisa " + sisa + " hari</p>" +
     '<span class="streak-pill">' + icoFlame + " Streak " + streak + "/7 hari</span></div>";
 
-  var omzet = '<div class="mk-card"><h3>' + icoChart + ' Omzet Harian Saya</h3>' + mkDailyChart(mySales) +
+  var omzet = '<div class="mk-card"><h3>' + icoChart + ' Omzet Harian Saya</h3>' + memoChart("mkDaily:" + (CRED ? CRED.cid : ""), function(){ return mkDailyChart(mySales); }) +
     (mySales.length ? "" : '<p class="mk-empty">Belum ada penjualan bulan ini.</p>') + "</div>";
-  var akum = '<div class="mk-card"><h3>' + icoTrend + ' Akumulasi vs Target</h3>' + mkAccumChart(mySales, targetRp) + "</div>";
+  var akum = '<div class="mk-card"><h3>' + icoTrend + ' Akumulasi vs Target</h3>' + memoChart("mkAccum:" + (CRED ? CRED.cid : ""), function(){ return mkAccumChart(mySales, targetRp); }) + "</div>";
 
   var salesList = mySales.slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).map(function(s){
     return '<div class="mk-list-item"><b>' + escHtml(s.car) + "</b> &middot; " + rp(s.price) + '<span style="color:#7d838d"> &middot; ' + fmtDate(s.date) + "</span></div>";
@@ -2002,8 +2075,15 @@ function buildMkHome(){
 }
 
 function wireMkHome(){
-  function reload(msg){
-    return api("load").then(function(d){ LIVE = d; lastLoaded = new Date(); renderDash(); toast(msg); });
+  /* Setelah simpan berhasil: toast langsung tampil, tampilan diperbarui
+     dari data lokal, lalu data segar diambil di latar belakang — pengguna
+     tidak lagi menunggu muat ulang data penuh. */
+  function done(msg){ toast(msg); bgReload(); }
+  function upsertTodayLog(content, links){
+    var lg = mkLogOn(todayStr());
+    if (lg){ lg.content = content; if (links) lg.links = links; }
+    else LIVE.logs.push({ mid: CRED.cid, date: todayStr(), content: content, links: links || [], live: false });
+    touchData();
   }
   var tLog0 = mkLogOn(todayStr());
   var tCount0 = tLog0 ? (+tLog0.content || 0) : 0;
@@ -2013,7 +2093,10 @@ function wireMkHome(){
     var links = lg && lg.links ? lg.links.slice() : [];
     if (mn) mn.disabled = true;
     if (pl) pl.disabled = true;
-    api("saveLog", { date: todayStr(), content: newCount, links: links }).then(function(){ return reload("Konten hari ini tersimpan di spreadsheet."); }).catch(function(e){
+    api("saveLog", { date: todayStr(), content: newCount, links: links }).then(function(){
+      upsertTodayLog(newCount, links); renderDash();
+      done("Konten hari ini tersimpan di spreadsheet.");
+    }).catch(function(e){
       if (mn) mn.disabled = false;
       if (pl) pl.disabled = false;
       toast(e.message);
@@ -2031,7 +2114,10 @@ function wireMkHome(){
     if (links.indexOf(link) < 0) links.push(link);
     var cnt = lg ? (+lg.content || 0) : 0;
     var btn = el("mk-tt-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
-    api("saveLog", { date: todayStr(), content: cnt, links: links }).then(function(){ return reload("Link konten tersimpan di spreadsheet."); }).catch(function(err){
+    api("saveLog", { date: todayStr(), content: cnt, links: links }).then(function(){
+      upsertTodayLog(cnt, links); renderDash();
+      done("Link konten tersimpan di spreadsheet.");
+    }).catch(function(err){
       btn.disabled = false; btn.textContent = "Tambah"; toast(err.message);
     });
   });
@@ -2043,7 +2129,12 @@ function wireMkHome(){
     if (!car){ toast("Isi nama mobil dulu."); return; }
     if (!(price > 0)){ toast("Isi harga jual yang benar."); return; }
     var btn = el("ms-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
-    api("addSale", { date: el("ms-date").value || todayStr(), car: car, price: price }).then(function(){ return reload("Penjualan tersimpan di spreadsheet. Kerja bagus!"); }).catch(function(err){
+    var sdate = el("ms-date").value || todayStr();
+    api("addSale", { date: sdate, car: car, price: price }).then(function(){
+      LIVE.sales.push({ id: "", mid: CRED.cid, date: sdate, car: car, price: price });
+      touchData(); renderDash();
+      done("Penjualan tersimpan di spreadsheet. Kerja bagus!");
+    }).catch(function(err){
       btn.disabled = false; btn.textContent = "Simpan"; toast(err.message);
     });
   });
@@ -2051,7 +2142,12 @@ function wireMkHome(){
   if (af2) af2.addEventListener("submit", function(e){
     e.preventDefault();
     var btn = el("ma-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
-    api("addAff", { name: el("ma-name").value.trim(), wa: el("ma-wa").value.trim() }).then(function(){ return reload("Affiliate ditambahkan dan tersimpan di spreadsheet."); }).catch(function(err){
+    var aname = el("ma-name").value.trim(), awa = el("ma-wa").value.trim();
+    api("addAff", { name: aname, wa: awa }).then(function(res){
+      LIVE.aff.push({ id: (res && res.id) || ("tmp" + new Date().getTime()), mid: CRED.cid, name: aname, wa: awa, active: true });
+      renderDash();
+      done("Affiliate ditambahkan dan tersimpan di spreadsheet.");
+    }).catch(function(err){
       btn.disabled = false; btn.textContent = "Tambah Affiliate"; toast(err.message);
     });
   });
@@ -2061,7 +2157,12 @@ function wireMkHome(){
     var dur = parseInt(el("ml-dur").value, 10);
     if (!(dur > 0)){ toast("Isi durasi live (menit) yang benar."); return; }
     var btn = el("ml-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
-    api("addLive", { date: el("ml-date").value || todayStr(), start: el("ml-start").value || "", dur: dur, viewers: parseInt(el("ml-viewers").value, 10) || 0, leads: parseInt(el("ml-leads").value, 10) || 0, note: el("ml-note").value.trim() }).then(function(){ return reload("Laporan live tersimpan di spreadsheet."); }).catch(function(err){
+    var ldate = el("ml-date").value || todayStr(), lstart = el("ml-start").value || "", lview = parseInt(el("ml-viewers").value, 10) || 0, lleads = parseInt(el("ml-leads").value, 10) || 0, lnote = el("ml-note").value.trim();
+    api("addLive", { date: ldate, start: lstart, dur: dur, viewers: lview, leads: lleads, note: lnote }).then(function(){
+      LIVE.lv.push({ id: "", mid: CRED.cid, date: ldate, start: lstart, dur: dur, viewers: lview, leads: lleads, note: lnote });
+      renderDash();
+      done("Laporan live tersimpan di spreadsheet.");
+    }).catch(function(err){
       btn.disabled = false; btn.textContent = "Simpan"; toast(err.message);
     });
   });
@@ -2069,7 +2170,12 @@ function wireMkHome(){
   if (pf) pf.addEventListener("submit", function(e){
     e.preventDefault();
     var btn = el("mp-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
-    api("addPr", { date: todayStr(), name: el("mp-name").value.trim(), phone: el("mp-phone").value.trim(), car: el("mp-car").value.trim(), note: el("mp-note").value.trim() }).then(function(){ return reload("Prospek tersimpan di spreadsheet."); }).catch(function(err){
+    var pname = el("mp-name").value.trim(), pphone = el("mp-phone").value.trim(), pcar = el("mp-car").value.trim(), pnote = el("mp-note").value.trim();
+    api("addPr", { date: todayStr(), name: pname, phone: pphone, car: pcar, note: pnote }).then(function(){
+      LIVE.pr.push({ id: "", mid: CRED.cid, date: todayStr(), name: pname, phone: pphone, car: pcar, note: pnote, status: "Baru", aff: "" });
+      renderDash();
+      done("Prospek tersimpan di spreadsheet.");
+    }).catch(function(err){
       btn.disabled = false; btn.textContent = "Simpan"; toast(err.message);
     });
   });
@@ -2139,22 +2245,29 @@ function chatProspect(phone){
   if (!num){ toast("Nomor WA prospek ini tidak valid."); return; }
   window.open("https://wa.me/" + num, "_blank");
 }
-function delLiveRow(id){
+function delLiveRow(id, btn){
   if (!id){ toast("Baris laporan live ini tidak punya ID, jadi belum bisa dihapus dari sini."); return; }
-  api("delLive", { id: id }).then(function(){ return api("load"); }).then(function(d){
-    LIVE = d; lastLoaded = new Date(); renderDash();
+  var restore = busyBtn(btn, "Memproses…");
+  api("delLive", { id: id }).then(function(){
+    LIVE.lv = LIVE.lv.filter(function(v){ return String(v.id) !== String(id); });
+    renderDash();
     toast("Laporan live dihapus dari spreadsheet.");
-  }).catch(function(e){ toast(e.message); });
+    bgReload();
+  }).catch(function(e){ restore(); toast(e.message); });
 }
-function saveMkRow(id){
+function saveMkRow(id, btn){
   var ph = el("dm-phone-" + id), pn = el("dm-pin-" + id);
   if (!ph || !pn) return;
   var payload = { id: id, phone: ph.value.trim() };
   if (pn.value.trim()) payload.pin = pn.value.trim();
-  api("updateMk", payload).then(function(){ return api("load"); }).then(function(d){
-    LIVE = d; lastLoaded = new Date(); renderDash();
+  var restore = busyBtn(btn, "Menyimpan…");
+  api("updateMk", payload).then(function(){
+    var m = (LIVE.mk || []).filter(function(x){ return String(x.id) === String(id); })[0];
+    if (m){ m.wa = payload.phone; m.phone = payload.phone; if (payload.pin) m.pin = payload.pin; }
+    renderDash();
     toast("Data " + mkName(id) + " tersimpan di spreadsheet.");
-  }).catch(function(e){ toast(e.message); });
+    bgReload();
+  }).catch(function(e){ restore(); toast(e.message); });
 }
 
 function buildOwnerHome(){
@@ -2218,8 +2331,8 @@ function buildOwnerHome(){
     '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>#</th><th>Marketing</th><th>Omzet</th><th>Unit</th><th>Progres</th><th>Proyeksi</th><th>Konten bln ini</th><th>Hari live</th><th>Hari ini</th><th>Aksi</th></tr></thead><tbody>' + lbRows + "</tbody></table></div></div>";
 
   var charts = '<div class="mk-grid">' +
-    '<div class="mk-card"><h3>' + icoChart + ' Omzet per Hari</h3>' + mkDailyChart(allSales) + (allSales.length ? "" : '<p class="mk-empty">Belum ada penjualan bulan ini.</p>') + "</div>" +
-    '<div class="mk-card"><h3>' + icoTrend + ' Akumulasi vs Target</h3>' + mkAccumChart(allSales, teamTarget) + '<p class="mk-sub" style="margin-top:8px">Garis hijau putus-putus = target tim, kuning titik-titik = proyeksi.</p></div>' +
+    '<div class="mk-card"><h3>' + icoChart + ' Omzet per Hari</h3>' + memoChart("owDaily", function(){ return mkDailyChart(allSales); }) + (allSales.length ? "" : '<p class="mk-empty">Belum ada penjualan bulan ini.</p>') + "</div>" +
+    '<div class="mk-card"><h3>' + icoTrend + ' Akumulasi vs Target</h3>' + memoChart("owAccum", function(){ return mkAccumChart(allSales, teamTarget); }) + '<p class="mk-sub" style="margin-top:8px">Garis hijau putus-putus = target tim, kuning titik-titik = proyeksi.</p></div>' +
     "</div>";
 
   var stageIdx = { "Baru": 0, "Follow-up": 1, "Survey": 2, "Nego": 3, "Deal": 4 };
@@ -2370,11 +2483,16 @@ function buildPengajuan(){
   return '<div style="height:20px"></div><div class="panel"><h3>Pengajuan Saya</h3><p class="p-sub">Perubahan data yang Anda ajukan dan masih menunggu persetujuan owner.</p>' +
     (mine.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Isi Pengajuan</th><th>Status</th></tr></thead><tbody>' + rows2 + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada pengajuan yang menunggu.</p>') + "</div>";
 }
-function decideProposal(id, ok){
-  api(ok ? "approveProposal" : "rejectProposal", { id: id }).then(function(){ return api("load"); }).then(function(d){
-    LIVE = d; lastLoaded = new Date(); renderDashTabs(); renderDash();
+function decideProposal(id, ok, btn){
+  var restore = busyBtn(btn, "Memproses…");
+  api(ok ? "approveProposal" : "rejectProposal", { id: id }).then(function(){
+    /* Baris pengajuan langsung hilang dari daftar begitu berhasil — tidak
+       menunggu muat ulang; data segar menyusul di latar belakang. */
+    LIVE.pengajuan = (LIVE.pengajuan || []).filter(function(p){ return String(p.id) !== String(id); });
+    renderDashTabs(); renderDash();
     toast(ok ? "Pengajuan disetujui — perubahan data sudah diterapkan." : "Pengajuan ditolak.");
-  }).catch(function(e){ toast(e.message); });
+    bgReload();
+  }).catch(function(e){ restore(); toast(e.message); });
 }
 
 function renderDash(){
@@ -2463,9 +2581,11 @@ function renderDash(){
       var payload = { date: el("sf-date").value || todayStr(), car: carVal, price: parseInt(el("sf-price").value, 10) || 0 };
       if (!(payload.price > 0)){ toast("Isi harga deal yang benar."); return; }
       var btn = el("sf-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
-      api("addSale", payload).then(function(){ return api("load"); }).then(function(d){
-        LIVE = d; lastLoaded = new Date(); renderDash();
+      api("addSale", payload).then(function(){
+        LIVE.sales.push({ id: "", mid: CRED.cid, date: payload.date, car: payload.car, price: payload.price });
+        touchData(); renderDash();
         toast("Penjualan tersimpan di spreadsheet. Kerja bagus!");
+        bgReload();
       }).catch(function(err){
         btn.disabled = false; btn.textContent = "Simpan Penjualan";
         toast(err.message);
@@ -2488,9 +2608,12 @@ function renderDash(){
     el("pr-form").addEventListener("submit", function(e){
       e.preventDefault();
       var btn = el("pf-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
-      api("addPr", { date: todayStr(), name: el("pf-name").value.trim(), phone: el("pf-phone").value.trim(), car: el("pf-car").value.trim(), note: el("pf-note").value.trim() }).then(function(){ return api("load"); }).then(function(d){
-        LIVE = d; lastLoaded = new Date(); renderDash();
+      var pnm = el("pf-name").value.trim(), pph = el("pf-phone").value.trim(), pcr = el("pf-car").value.trim(), pnt = el("pf-note").value.trim();
+      api("addPr", { date: todayStr(), name: pnm, phone: pph, car: pcr, note: pnt }).then(function(){
+        LIVE.pr.push({ id: "", mid: CRED.cid, date: todayStr(), name: pnm, phone: pph, car: pcr, note: pnt, status: "Baru", aff: "" });
+        renderDash();
         toast("Prospek tersimpan di spreadsheet.");
+        bgReload();
       }).catch(function(err){
         btn.disabled = false; btn.textContent = "Simpan Prospek";
         toast(err.message);
@@ -2557,10 +2680,16 @@ function doDelSale(){
   api("delSale", { id: id }).then(function(res){
     var pending = !!(res && res.pending);
     var msg = pending ? (res.msg || "Pengajuan dikirim ke owner untuk persetujuan.") : "Penjualan dihapus dari spreadsheet.";
-    return api("load").then(function(d){
-      LIVE = d; lastLoaded = new Date(); closeSaleModal(); renderDashTabs(); renderDash();
-      toast(msg);
-    });
+    /* Bila benar-benar terhapus (owner), baris langsung hilang dari data
+       lokal; bila masih pengajuan (supervisor), penjualan tetap tampil
+       sampai owner menyetujui. Data segar menyusul di latar belakang. */
+    if (!pending){
+      LIVE.sales = (LIVE.sales || []).filter(function(x){ return String(x.id) !== String(id); });
+      touchData();
+    }
+    closeSaleModal(); renderDashTabs(); renderDash();
+    toast(msg);
+    bgReload();
   }).catch(function(e){ closeSaleModal(); toast(e.message); });
 }
 document.addEventListener("keydown", function(e){
@@ -2607,14 +2736,14 @@ document.addEventListener("click", function(e){
     case "shareAff": shareAff(arg); break;
     case "remind": remindMarketing(arg); break;
     case "chatPr": chatProspect(arg); break;
-    case "delLive": delLiveRow(arg); break;
-    case "saveMk": saveMkRow(arg); break;
+    case "delLive": delLiveRow(arg, t); break;
+    case "saveMk": saveMkRow(arg, t); break;
     case "waPicker": openWaPicker(); break;
     case "closeWa": closeWaPicker(); break;
     case "closeWaBg": if (e.target === t) closeWaPicker(); break;
     case "delSale": askDelSale(arg); break;
-    case "approveProp": decideProposal(arg, true); break;
-    case "rejectProp": decideProposal(arg, false); break;
+    case "approveProp": decideProposal(arg, true, t); break;
+    case "rejectProp": decideProposal(arg, false, t); break;
     case "delSaleYes": doDelSale(); break;
     case "closeSale": closeSaleModal(); break;
     case "closeSaleBg": if (e.target === t) closeSaleModal(); break;

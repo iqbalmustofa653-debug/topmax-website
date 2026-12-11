@@ -587,6 +587,10 @@
   .room-pill{border:1.5px solid #d3dae6;background:#fff;color:#333a45;border-radius:999px;padding:7px 15px;font-weight:800;cursor:pointer;font-size:13.5px;min-height:2.3rem;white-space:nowrap}
   .room-pill:hover{border-color:#2563eb;color:#2563eb}
   .room-pill.on{background:#2563eb;color:#fff;border-color:#2563eb}
+  /* ---------- Supervisor & Pengajuan ---------- */
+  .sv-badge{display:inline-block;vertical-align:2px;background:var(--gold);color:#171106;font-size:9.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-left:7px;font-family:"Archivo",sans-serif}
+  .sv-note{margin-top:12px;background:var(--amber-bg);border:1.5px solid #e8a812;color:var(--ink);border-radius:12px;padding:11px 15px;font-size:13.5px;line-height:1.5}
+  .prop-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fdf0d3;border:1.5px solid #e8a812;color:#4d3800;border-radius:14px;padding:13px 16px;margin-bottom:16px;font-size:14.5px}
 
   /* ================= Responsif: tablet & HP =================
      Semua aturan layout mobile hanya berlaku di <=1024px.
@@ -699,6 +703,19 @@
     .dash-logo{height:34px}
     .dash-top .brand-name{font-size:14px}
     .dash-top .user-chip .nm{font-size:12.5px}
+    /* Header dashboard HP: SATU BARIS — logo, judul, avatar & Keluar
+       menyusut dan tidak wrap; subjudul disembunyikan agar muat. */
+    .dash-top-in{flex-wrap:nowrap;gap:8px;padding:7px 0}
+    .dash-brand{gap:7px;min-width:0;flex:none}
+    .dash-logo{height:27px}
+    .dash-top .brand-name{font-size:12.5px;white-space:nowrap}
+    .dash-top .brand-sub{display:none}
+    .dash-top .user-chip{gap:6px;min-width:0}
+    .dash-top .user-chip>span{min-width:0}
+    .dash-top .avatar{width:26px;height:26px;font-size:10.5px}
+    .dash-top .user-chip .nm{font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px}
+    .dash-top .user-chip .rl{font-size:9px;letter-spacing:.05em}
+    .dash-top .user-chip .btn-sm{padding:5px 10px;font-size:11.5px;min-height:1.8rem;border-radius:7px;margin-left:2px!important}
   }
 </style>
 </head>
@@ -1195,6 +1212,7 @@
         </div>
       </div>
       <div class="dash-tabs" id="dash-tabs"></div>
+      <div id="sv-note" class="sv-note hidden">Anda masuk sebagai <b>Supervisor</b> — menu dan data yang tampil sama seperti owner. Perubahan data (misalnya menghapus penjualan) akan dikirim sebagai <b>pengajuan</b> dan baru berlaku setelah disetujui owner. Penjualan, prospek, dan laporan harian atas nama Anda sendiri tetap tersimpan langsung seperti marketing biasa.</div>
       <div id="dash-content"></div>
       <p class="mini-note" id="dash-note">Data live dari spreadsheet Topmax lewat Apps Script.</p>
     </div>
@@ -1490,6 +1508,8 @@ function doLogin(){
   setLoginBusy(true);
   api("login").then(function(res){
     ME = res.me || null;
+    var r = res.role || (ME && ME.role) || "";
+    if (r === "sv" && CRED) CRED.role = "sv";
     return api("load");
   }).then(function(data){
     LIVE = data; lastLoaded = new Date();
@@ -1558,6 +1578,15 @@ function roomNav(rooms, cur, act){
 function setOwnerRoom(r){ ownerRoom = r; renderDash(); }
 function setMkRoom(r){ mkRoom = r; renderDash(); }
 function isOwner(){ return !!CRED && CRED.role === "owner"; }
+function isSv(){ return !!CRED && CRED.role === "sv"; }
+/* Supervisor (Eva) melihat dashboard owner lengkap; hanya owner yang bisa menyetujui pengajuan. */
+function canManage(){ return isOwner() || isSv(); }
+function myProposals(){
+  if (!LIVE) return [];
+  return (LIVE.pengajuan || []).filter(function(p){
+    return (CRED && String(p.by) === String(CRED.cid)) || (ME && p.byName === ME.name);
+  });
+}
 function mkName(mid){ var m = (LIVE.mk || []).filter(function(x){ return x.id === mid; })[0]; return m ? m.name : "—"; }
 function myRecord(){ return (LIVE.mk || []).filter(function(x){ return CRED && x.id === CRED.cid; })[0] || null; }
 function monthSales(offset){ var ym = ymOf(offset || 0); return LIVE.sales.filter(function(s){ return String(s.date).indexOf(ym) === 0; }); }
@@ -1568,8 +1597,10 @@ function activeProspects(list){ return list.filter(function(p){ return p.status 
 function openDashboard(){
   var nm = isOwner() ? "Owner Topmax" : (ME ? ME.name : "Marketing");
   el("dash-avatar").textContent = initials(nm);
-  el("dash-name").textContent = nm;
-  el("dash-role").textContent = isOwner() ? "Owner" : "Marketing";
+  if (isSv()) el("dash-name").innerHTML = escHtml(nm) + '<span class="sv-badge">Supervisor</span>';
+  else el("dash-name").textContent = nm;
+  el("dash-role").textContent = isOwner() ? "Owner" : (isSv() ? "Supervisor" : "Marketing");
+  el("sv-note").classList.toggle("hidden", !isSv());
   dashTab = "ringkasan";
   renderDashTabs(); renderDash();
   showView("dashboard");
@@ -1584,8 +1615,10 @@ function refreshLive(){
     if (btn){ btn.disabled = false; btn.textContent = "Muat Ulang Data"; }
   });
 }
+function propTabLabel(n){ return "Pengajuan" + (n > 0 ? " (" + n + ")" : ""); }
 function dashTabsFor(){
-  if (isOwner()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"]];
+  if (isOwner()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"],["pengajuan", propTabLabel(((LIVE && LIVE.pengajuan) || []).length)]];
+  if (isSv()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"],["pengajuan", propTabLabel(myProposals().length)],["catat","Catat Penjualan"],["prospekSaya","Prospek Saya"],["ringkasanSaya","Ringkasan Saya"]];
   return [["ringkasan","Ringkasan"],["catat","Catat Penjualan"],["prospek","Prospek Saya"]];
 }
 function renderDashTabs(){
@@ -1623,12 +1656,12 @@ function prospectsTable(list, editable){
   if (!list.length) return '<p style="color:var(--ink-2)">Belum ada prospek tercatat.</p>';
   var rows = list.map(function(p){
     var act = editable ? '<td data-l="Aksi"><button class="btn btn-ghost btn-sm" data-act="cycle" data-arg="' + escHtml(p.id) + '">Ubah Status</button> <button class="btn btn-ghost btn-sm" data-act="delPr" data-arg="' + escHtml(p.id) + '">Hapus</button></td>' : "";
-    var mk = isOwner() ? '<td data-l="Marketing">' + escHtml(mkName(p.mid)) + "</td>" : "";
+    var mk = canManage() ? '<td data-l="Marketing">' + escHtml(mkName(p.mid)) + "</td>" : "";
     return "<tr><td data-l='Nama'><b>" + escHtml(p.name) + "</b>" + (p.phone ? '<div style="font-size:12.5px;color:var(--ink-2)">' + escHtml(p.phone) + "</div>" : "") + "</td>" +
       "<td data-l='Minat'>" + escHtml(p.car || "—") + (p.note ? '<div style="font-size:12.5px;color:var(--ink-2)">' + escHtml(p.note) + "</div>" : "") + "</td>" +
       "<td data-l='Status'>" + statusPill(p.status) + "</td>" + mk + act + "</tr>";
   }).join("");
-  return '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Nama</th><th>Minat Mobil</th><th>Status</th>' + (isOwner() ? "<th>Marketing</th>" : "") + (editable ? "<th>Aksi</th>" : "") + "</tr></thead><tbody>" + rows + "</tbody></table></div>";
+  return '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Nama</th><th>Minat Mobil</th><th>Status</th>' + (canManage() ? "<th>Marketing</th>" : "") + (editable ? "<th>Aksi</th>" : "") + "</tr></thead><tbody>" + rows + "</tbody></table></div>";
 }
 function cycleStatus(id){
   var order = ["Baru","Follow-up","Survey","Nego","Deal","Batal"];
@@ -2280,6 +2313,17 @@ function buildOwnerHome(){
       return "<tr><td data-l='Tanggal'>" + escHtml(r.date || "—") + "</td><td data-l='Marketing'>" + escHtml(mkName(r.mid)) + "</td><td data-l='Link'><a href='" + escHtml(r.url) + "' target='_blank' rel='noopener'>" + escHtml(r.url) + "</a></td></tr>";
     }).join("") + "</tbody></table></div>" : '<p class="mk-empty">Belum ada link konten TikTok tercatat.</p>') + "</div>";
 
+  var allProps = LIVE.pengajuan || [];
+  var propBanner = "";
+  if (isOwner() && allProps.length){
+    var pNames = [];
+    allProps.forEach(function(p){ if (p.byName && pNames.indexOf(p.byName) < 0) pNames.push(p.byName); });
+    propBanner = '<div class="prop-banner"><span>Ada <b>' + allProps.length + " pengajuan</b>" + (pNames.length ? " dari " + escHtml(pNames.join(", ")) : "") + ' menunggu persetujuan.</span><button class="btn btn-gold btn-sm" type="button" data-act="tab" data-arg="pengajuan">Lihat Pengajuan</button></div>';
+  } else if (isSv()){
+    var myProps = myProposals();
+    if (myProps.length) propBanner = '<div class="prop-banner"><span>Anda punya <b>' + myProps.length + ' pengajuan</b> yang menunggu persetujuan owner.</span><button class="btn btn-gold btn-sm" type="button" data-act="tab" data-arg="pengajuan">Lihat Pengajuan</button></div>';
+  }
+
   var owRooms = {
     target: kpis + '<div class="mk-grid">' + proyeksi + motmCard + "</div>" + leaderboard + charts,
     konten: kalender + kontenVs + ttCard,
@@ -2287,7 +2331,7 @@ function buildOwnerHome(){
     affiliate: affCard
   };
   var owNav = roomNav([["target","Target"],["konten","Konten"],["live","Live"],["affiliate","Affiliate"]], ownerRoom, "oroom");
-  return buildRulesCard() + owNav + (owRooms[ownerRoom] || owRooms.target);
+  return propBanner + buildRulesCard() + owNav + (owRooms[ownerRoom] || owRooms.target);
 }
 
 function buildDataMarketing(){
@@ -2308,6 +2352,31 @@ function buildDataMarketing(){
     (items || '<p class="mk-empty">Belum ada data marketing.</p>') + "</div>";
 }
 
+/* ================= PENGAJUAN (persetujuan owner) ================= */
+function buildPengajuan(){
+  var all = (LIVE && LIVE.pengajuan) || [];
+  if (isOwner()){
+    var rows = all.map(function(p){
+      return "<tr><td data-l='Pengaju'><b>" + escHtml(p.byName || "—") + "</b></td><td data-l='Tanggal'>" + fmtDate(p.date) + "</td><td data-l='Pengajuan'>" + escHtml(p.summary || p.action || "—") + "</td>" +
+        "<td data-l='Aksi' style='white-space:nowrap'><button class='btn-green' type='button' data-act='approveProp' data-arg='" + escHtml(p.id) + "'>Setujui</button> <button class='del-link' type='button' data-act='rejectProp' data-arg='" + escHtml(p.id) + "'>Tolak</button></td></tr>";
+    }).join("");
+    return '<div style="height:20px"></div><div class="panel"><h3>Pengajuan Menunggu Persetujuan</h3><p class="p-sub">Perubahan data yang diajukan supervisor. Tekan Setujui untuk menerapkan perubahan, atau Tolak untuk membatalkannya.</p>' +
+      (all.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Pengaju</th><th>Tanggal</th><th>Isi Pengajuan</th><th>Aksi</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Tidak ada pengajuan yang menunggu saat ini.</p>') + "</div>";
+  }
+  var mine = myProposals();
+  var rows2 = mine.map(function(p){
+    return "<tr><td data-l='Tanggal'>" + fmtDate(p.date) + "</td><td data-l='Pengajuan'>" + escHtml(p.summary || p.action || "—") + "</td><td data-l='Status'><span class='pill pill-amber'>Menunggu persetujuan owner</span></td></tr>";
+  }).join("");
+  return '<div style="height:20px"></div><div class="panel"><h3>Pengajuan Saya</h3><p class="p-sub">Perubahan data yang Anda ajukan dan masih menunggu persetujuan owner.</p>' +
+    (mine.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Isi Pengajuan</th><th>Status</th></tr></thead><tbody>' + rows2 + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada pengajuan yang menunggu.</p>') + "</div>";
+}
+function decideProposal(id, ok){
+  api(ok ? "approveProposal" : "rejectProposal", { id: id }).then(function(){ return api("load"); }).then(function(d){
+    LIVE = d; lastLoaded = new Date(); renderDashTabs(); renderDash();
+    toast(ok ? "Pengajuan disetujui — perubahan data sudah diterapkan." : "Pengajuan ditolak.");
+  }).catch(function(e){ toast(e.message); });
+}
+
 function renderDash(){
   var c = el("dash-content");
   var note = el("dash-note");
@@ -2321,7 +2390,11 @@ function renderDash(){
   var totalUnit = series.reduce(function(a, s){ return a + s.unit; }, 0);
   var cur = series[series.length - 1];
 
-  if (isOwner()){
+  if (dashTab === "pengajuan"){
+    c.innerHTML = buildPengajuan();
+    return;
+  }
+  if (canManage() && (dashTab === "ringkasan" || dashTab === "penjualan" || dashTab === "prospek" || dashTab === "tim" || dashTab === "data")){
     if (dashTab === "data"){
       c.innerHTML = '<div class="mk-dash">' + buildDataMarketing() + "</div>";
       return;
@@ -2347,10 +2420,10 @@ function renderDash(){
         return "<tr><td data-l='Bulan'><b>" + s.label + "</b></td><td data-l='Unit'>" + s.unit + " unit</td><td data-l='Omset'>" + rp(s.omset) + "</td></tr>";
       }).join("");
       var detail = monthSales(0).slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).map(function(s){
-        return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Marketing'>" + escHtml(mkName(s.mid)) + "</td><td data-l='Harga'>" + rp(s.price) + "</td></tr>";
+        return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Marketing'>" + escHtml(mkName(s.mid)) + "</td><td data-l='Harga'>" + rp(s.price) + "</td><td data-l='Aksi'>" + (s.id ? '<button class="del-link" type="button" data-act="delSale" data-arg="' + escHtml(s.id) + '">Hapus</button>' : "&mdash;") + "</td></tr>";
       }).join("");
       c.innerHTML = '<div style="height:20px"></div><div class="panel"><h3>Penjualan per Bulan</h3><p class="p-sub">Total 6 bulan terakhir: ' + totalUnit + " unit &middot; " + rp(totalOmset) + '.</p><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Bulan</th><th>Unit Terjual</th><th>Omset</th></tr></thead><tbody>' + srows + "</tbody></table></div></div>" +
-        '<div class="panel"><h3>Detail Penjualan — ' + monthLabel(ymOf(0)) + '</h3><p class="p-sub">' + monthSales(0).length + ' transaksi tercatat bulan ini.</p>' + (detail ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Marketing</th><th>Harga</th></tr></thead><tbody>' + detail + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat bulan ini.</p>') + "</div>";
+        '<div class="panel"><h3>Detail Penjualan — ' + monthLabel(ymOf(0)) + '</h3><p class="p-sub">' + monthSales(0).length + ' transaksi tercatat bulan ini.</p>' + (detail ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Marketing</th><th>Harga</th><th>Aksi</th></tr></thead><tbody>' + detail + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat bulan ini.</p>') + "</div>";
       return;
     }
     /* owner ringkasan — gaya Apps Script: latar terang, kartu putih, satu halaman */
@@ -2362,8 +2435,9 @@ function renderDash(){
   if (dashTab === "catat"){
     var mine = LIVE.sales.filter(function(s){ return s.mid === CRED.cid; }).slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); });
     var myMonth = monthSales(0).filter(function(s){ return s.mid === CRED.cid; });
+    var canDelSale = canManage();
     var srows2 = mine.map(function(s){
-      return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Harga'>" + rp(s.price) + "</td><td data-l='Aksi'>" + (s.id ? '<button class="del-link" type="button" data-act="delSale" data-arg="' + escHtml(s.id) + '">Hapus</button>' : "&mdash;") + "</td></tr>";
+      return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Harga'>" + rp(s.price) + "</td>" + (canDelSale ? "<td data-l='Aksi'>" + (s.id ? '<button class="del-link" type="button" data-act="delSale" data-arg="' + escHtml(s.id) + '">Hapus</button>' : "&mdash;") + "</td>" : "") + "</tr>";
     }).join("");
     c.innerHTML = '<div style="height:20px"></div><div class="two-col">' +
       '<div class="panel"><h3>Catat Penjualan Baru</h3><p class="p-sub">Penjualan tersimpan langsung ke spreadsheet Topmax dan menambah pencapaian target Anda.</p>' +
@@ -2373,7 +2447,7 @@ function renderDash(){
       '<div class="field hidden" id="sf-car-custom-wrap"><label for="sf-car-custom">Nama Mobil (custom)</label><input type="text" id="sf-car-custom" placeholder="mis. Avanza 1.5 G (2021)" /></div>' +
       '<div class="field"><label for="sf-price">Harga Deal (Rp)</label><input type="number" id="sf-price" required min="1000000" step="500000" placeholder="mis. 565000000" /></div>' +
       '</div><button type="submit" class="btn btn-gold" id="sf-btn">Simpan Penjualan</button></form></div>' +
-      '<div class="panel"><h3>Riwayat Penjualan Saya</h3><p class="p-sub">Bulan ini: <b>' + rp(sumPrice(myMonth)) + "</b> &middot; " + myMonth.length + ' unit</p>' + (srows2 ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Harga</th><th>Aksi</th></tr></thead><tbody>' + srows2 + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat.</p>') + "</div></div>";
+      '<div class="panel"><h3>Riwayat Penjualan Saya</h3><p class="p-sub">Bulan ini: <b>' + rp(sumPrice(myMonth)) + "</b> &middot; " + myMonth.length + ' unit</p>' + (srows2 ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Harga</th>' + (canDelSale ? "<th>Aksi</th>" : "") + '</tr></thead><tbody>' + srows2 + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat.</p>') + "</div></div>";
     el("sf-car").addEventListener("change", function(){
       var custom = el("sf-car").value === "__custom";
       el("sf-car-custom-wrap").classList.toggle("hidden", !custom);
@@ -2400,7 +2474,7 @@ function renderDash(){
     return;
   }
 
-  if (dashTab === "prospek"){
+  if (dashTab === "prospek" || dashTab === "prospekSaya"){
     var myPr = LIVE.pr.filter(function(p){ return p.mid === CRED.cid; }).slice().reverse();
     c.innerHTML = '<div style="height:20px"></div><div class="two-col">' +
       '<div class="panel"><h3>Prospek Saya</h3><p class="p-sub">Klik Ubah Status untuk memajukan tahap: Baru &rarr; Follow-up &rarr; Survey &rarr; Nego &rarr; Deal / Batal. Setiap perubahan tersimpan di spreadsheet.</p>' + prospectsTable(myPr, true) + "</div>" +
@@ -2461,14 +2535,14 @@ function closeWaPicker(){ el("wa-modal").classList.add("hidden"); el("wa-modal")
 var pendingDelSale = null;
 function askDelSale(id){
   var s = (LIVE.sales || []).filter(function(x){ return String(x.id) === String(id); })[0]; if (!s) return;
-  if (!isOwner() && CRED && s.mid !== CRED.cid){ toast("Penjualan ini bukan milik Anda."); return; }
+  if (!canManage()){ toast("Menu hapus penjualan hanya untuk owner dan supervisor."); return; }
   pendingDelSale = s.id;
   el("sale-modal").innerHTML =
     '<div class="modal-back" data-act="closeSaleBg" style="place-items:center;padding:20px"><div class="modal" style="max-width:420px;border-radius:18px">' +
     '<div style="padding:26px 24px;text-align:center">' +
     '<h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Hapus penjualan ini?</h3>' +
     '<p style="color:var(--ink-2);margin:0 0 6px"><b>' + escHtml(s.car) + "</b> &middot; " + rp(s.price) + "<br />" + fmtDate(s.date) + "</p>" +
-    '<p style="color:var(--ink-2);margin:0 0 20px;font-size:14px">Penjualan akan dihapus dari spreadsheet dan pencapaian target Anda ikut berkurang.</p>' +
+    '<p style="color:var(--ink-2);margin:0 0 20px;font-size:14px">' + (isSv() ? "Penghapusan ini akan dikirim sebagai pengajuan ke owner dan baru berlaku setelah disetujui." : "Penjualan akan dihapus dari spreadsheet dan pencapaian target marketing terkait ikut berkurang.") + "</p>" +
     '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-ghost" data-act="closeSale">Batal</button>' +
     '<button class="btn" id="ds-btn" style="background:var(--red);color:#fff" data-act="delSaleYes">Ya, Hapus</button></div>' +
     "</div></div></div>";
@@ -2480,9 +2554,13 @@ function doDelSale(){
   if (pendingDelSale == null) return;
   var id = pendingDelSale;
   var btn = el("ds-btn"); if (btn){ btn.disabled = true; btn.textContent = "Menghapus…"; }
-  api("delSale", { id: id }).then(function(){ return api("load"); }).then(function(d){
-    LIVE = d; lastLoaded = new Date(); closeSaleModal(); renderDash();
-    toast("Penjualan dihapus dari spreadsheet.");
+  api("delSale", { id: id }).then(function(res){
+    var pending = !!(res && res.pending);
+    var msg = pending ? (res.msg || "Pengajuan dikirim ke owner untuk persetujuan.") : "Penjualan dihapus dari spreadsheet.";
+    return api("load").then(function(d){
+      LIVE = d; lastLoaded = new Date(); closeSaleModal(); renderDashTabs(); renderDash();
+      toast(msg);
+    });
   }).catch(function(e){ closeSaleModal(); toast(e.message); });
 }
 document.addEventListener("keydown", function(e){
@@ -2535,6 +2613,8 @@ document.addEventListener("click", function(e){
     case "closeWa": closeWaPicker(); break;
     case "closeWaBg": if (e.target === t) closeWaPicker(); break;
     case "delSale": askDelSale(arg); break;
+    case "approveProp": decideProposal(arg, true); break;
+    case "rejectProp": decideProposal(arg, false); break;
     case "delSaleYes": doDelSale(); break;
     case "closeSale": closeSaleModal(); break;
     case "closeSaleBg": if (e.target === t) closeSaleModal(); break;

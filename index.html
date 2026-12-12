@@ -478,6 +478,10 @@
   .pill-blue{background:var(--blue-bg);color:var(--blue)}
   .pill-red{background:var(--red-bg);color:var(--red)}
   .pill-grey{background:var(--surface-2);color:var(--ink-2)}
+  .sale-status-sel{border:1.5px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:700;max-width:100%}
+  .mk-card .sale-status-sel{background:#fff;color:#171a21;border-color:#d3dae6}
+  .acc-note{background:var(--amber-bg);border:1.5px solid #e8a812;color:var(--ink);border-radius:12px;padding:11px 15px;font-size:13.5px;line-height:1.5;margin:0 0 14px}
+  .mk-dash .acc-note{background:#fdf0d3;color:#5c4300}
   .task{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px dashed var(--line)}
   .task:last-child{border-bottom:0}
   .task input[type="checkbox"]{width:21px;height:21px;accent-color:var(--gold);margin-top:2px;flex:none;cursor:pointer}
@@ -1193,7 +1197,7 @@
         </div>
       </div>
       <div class="dash-tabs" id="dash-tabs"></div>
-      <div id="sv-note" class="sv-note hidden">Anda masuk sebagai <b>Supervisor</b> — menu dan data yang tampil sama seperti owner. Perubahan data (misalnya menghapus penjualan) akan dikirim sebagai <b>pengajuan</b> dan baru berlaku setelah disetujui owner. Penjualan, prospek, dan laporan harian atas nama Anda sendiri tetap tersimpan langsung seperti marketing biasa.</div>
+      <div id="sv-note" class="sv-note hidden">Anda masuk sebagai <b>Supervisor</b> — menu dan data yang tampil sama seperti owner. Perubahan data (misalnya menghapus penjualan) akan dikirim sebagai <b>pengajuan</b> dan baru berlaku setelah disetujui owner. Penjualan, prospek, dan laporan harian atas nama Anda sendiri tetap tersimpan langsung seperti marketing biasa. Khusus <b>status penjualan</b> (Proses Kredit/ACC/Reject/Lunas), Anda bisa mengubahnya langsung di tab Penjualan tanpa pengajuan.</div>
       <div id="dash-content"></div>
       <p class="mini-note" id="dash-note">Data live dari spreadsheet Topmax lewat Apps Script.</p>
     </div>
@@ -1273,8 +1277,8 @@ function toast(msg){
   clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 2800);
 }
 function statusPill(s){
-  var map = { "Baru":"pill-blue", "Follow-up":"pill-amber", "Survey":"pill-blue", "Nego":"pill-amber", "Deal":"pill-green", "Batal":"pill-red", "Ready":"pill-green", "Tersedia":"pill-green", "Booked":"pill-amber", "Terjual":"pill-grey" };
-  return '<span class="pill ' + (map[s]||"pill-grey") + '">' + s + "</span>";
+  var map = { "Baru":"pill-blue", "Follow-up":"pill-amber", "Survey":"pill-blue", "Nego":"pill-amber", "Deal":"pill-green", "Batal":"pill-red", "Ready":"pill-green", "Tersedia":"pill-green", "Booked":"pill-amber", "Terjual":"pill-grey", "Proses Kredit":"pill-amber", "ACC":"pill-green", "Reject":"pill-red", "Lunas":"pill-blue" };
+  return '<span class="pill ' + (map[s]||"pill-grey") + '">' + escHtml(s) + "</span>";
 }
 function credit(price, dpPct, months){
   var dp = price * dpPct / 100;
@@ -1619,6 +1623,40 @@ function mkName(mid){ var m = (LIVE.mk || []).filter(function(x){ return x.id ==
 function myRecord(){ return (LIVE.mk || []).filter(function(x){ return CRED && x.id === CRED.cid; })[0] || null; }
 function monthSales(offset){ var ym = ymOf(offset || 0); return LIVE.sales.filter(function(s){ return String(s.date).indexOf(ym) === 0; }); }
 function sumPrice(list){ return list.reduce(function(a, s){ return a + (+s.price || 0); }, 0); }
+/* Status penjualan ditentukan backend dari sistem pembayaran saat dicatat
+   (Cash -> Lunas, Kredit -> Proses Kredit); marketing tidak bisa memilihnya.
+   Hanya owner dan supervisor (Eva) yang mengubah status lewat dropdown —
+   Eva langsung tanpa pengajuan, khusus untuk status. Penjualan berstatus
+   Reject tidak dihitung ke omzet, unit, persen target, leaderboard,
+   proyeksi, dan Marketing of the Month. */
+var SALE_STATUSES = ["Proses Kredit", "ACC", "Reject", "Lunas"];
+function saleStatus(s){ return (s && s.status) || "Lunas"; }
+function salePay(s){ return (s && s.pay) || "Cash"; }
+function countedSales(list){ return list.filter(function(s){ return saleStatus(s) !== "Reject"; }); }
+function saleBadge(s){ return statusPill(saleStatus(s)) + ' <span class="pill pill-grey">' + escHtml(salePay(s)) + "</span>"; }
+function saleStatusSelect(s){
+  if (!s.id) return saleBadge(s);
+  var cur = saleStatus(s);
+  return '<select class="sale-status-sel" data-sale-id="' + escHtml(s.id) + '" aria-label="Status penjualan ' + escHtml(s.car || "") + '">' +
+    SALE_STATUSES.map(function(st){ return '<option value="' + st + '"' + (st === cur ? " selected" : "") + ">" + st + "</option>"; }).join("") +
+    '</select> <span class="pill pill-grey">' + escHtml(salePay(s)) + "</span>";
+}
+function setSaleStatus(id, status){
+  var s = (LIVE.sales || []).filter(function(x){ return String(x.id) === String(id); })[0];
+  if (!s) return;
+  var prev = saleStatus(s);
+  if (status === prev) return;
+  /* Tampilan dan perhitungan berubah seketika dari data lokal; server
+     menyusul di belakang, lalu data segar dimuat ulang diam-diam. */
+  s.status = status; touchData(); renderDash();
+  api("setSaleStatus", { id: id, status: status }).then(function(){
+    toast("Status penjualan " + s.car + " diubah menjadi " + status + " — tersimpan di spreadsheet.");
+    bgReload();
+  }).catch(function(e){
+    s.status = prev; touchData(); renderDash();
+    toast(e.message);
+  });
+}
 function initials(name){ return String(name || "?").split(/\s+/).map(function(w){ return w.charAt(0); }).join("").slice(0, 2).toUpperCase(); }
 function activeProspects(list){ return list.filter(function(p){ return p.status !== "Deal" && p.status !== "Batal"; }); }
 
@@ -1715,7 +1753,7 @@ function kpi(k, v, d){ return '<div class="kpi"><div class="k">' + k + '</div><d
 function monthlySeries(){
   var out = [];
   for (var i = 5; i >= 0; i--){
-    var list = monthSales(i);
+    var list = countedSales(monthSales(i));
     out.push({ label: monthLabel(ymOf(i)), omset: sumPrice(list), unit: list.length });
   }
   return out;
@@ -1955,7 +1993,8 @@ function buildMkHome(){
   var targetUnit = rec ? (+rec.targetUnit || 3) : 3;
   var ym = ymOf(0);
   var fml = fullMonthLabel(ym);
-  var mySales = monthSales(0).filter(function(s){ return s.mid === CRED.cid; });
+  var mySalesAll = monthSales(0).filter(function(s){ return s.mid === CRED.cid; });
+  var mySales = countedSales(mySalesAll);
   var myOmset = sumPrice(mySales);
   var pct = targetRp > 0 ? Math.min(100, Math.round(myOmset / targetRp * 100)) : 0;
   var myContent = LIVE.logs.filter(function(l){ return l.mid === CRED.cid && String(l.date).indexOf(ym) === 0; }).reduce(function(a, l){ return a + (+l.content || 0); }, 0);
@@ -2021,14 +2060,15 @@ function buildMkHome(){
     (mySales.length ? "" : '<p class="mk-empty">Belum ada penjualan bulan ini.</p>') + "</div>";
   var akum = '<div class="mk-card"><h3>' + icoTrend + ' Akumulasi vs Target</h3>' + memoChart("mkAccum:" + (CRED ? CRED.cid : ""), function(){ return mkAccumChart(mySales, targetRp); }) + "</div>";
 
-  var salesList = mySales.slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).map(function(s){
-    return '<div class="mk-list-item"><b>' + escHtml(s.car) + "</b> &middot; " + rp(s.price) + '<span style="color:#7d838d"> &middot; ' + fmtDate(s.date) + "</span></div>";
+  var salesList = mySalesAll.slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).map(function(s){
+    return '<div class="mk-list-item"><b>' + escHtml(s.car) + "</b> &middot; " + rp(s.price) + '<span style="color:#7d838d"> &middot; ' + fmtDate(s.date) + "</span> " + saleBadge(s) + "</div>";
   }).join("");
   var catat = '<div class="mk-card"><h3>' + icoPlus + ' Catat Penjualan</h3>' +
     '<form id="mk-sale-form"><div class="mk-row">' +
     '<div class="mk-f" style="flex:1.3"><input class="mk-in" id="ms-car" type="text" placeholder="Mobil (mis. Avanza 2018)" required /></div>' +
     '<div class="mk-f"><input class="mk-in" id="ms-price" type="number" min="1" step="any" placeholder="Harga jual (Rp)" required /></div>' +
     '<div class="mk-f" style="flex:.75;min-width:140px"><input class="mk-in" id="ms-date" type="date" value="' + t + '" required /></div>' +
+    '<div class="mk-f" style="flex:.75;min-width:140px"><select class="mk-in" id="ms-pay" aria-label="Sistem Pembayaran"><option value="Cash">Cash</option><option value="Kredit">Kredit</option></select></div>' +
     '<button class="btn-blue" type="submit" id="ms-btn" style="flex:none">Simpan</button>' +
     "</div></form>" +
     (salesList || '<p class="mk-empty">Belum ada penjualan bulan ini.</p>') + "</div>";
@@ -2154,8 +2194,9 @@ function wireMkHome(){
     if (!(price > 0)){ toast("Isi harga jual yang benar."); return; }
     var btn = el("ms-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
     var sdate = el("ms-date").value || todayStr();
-    api("addSale", { date: sdate, car: car, price: price }).then(function(){
-      LIVE.sales.push({ id: "", mid: CRED.cid, date: sdate, car: car, price: price });
+    var spay = el("ms-pay") ? el("ms-pay").value : "Cash";
+    api("addSale", { date: sdate, car: car, price: price, pay: spay }).then(function(){
+      LIVE.sales.push({ id: "", mid: CRED.cid, date: sdate, car: car, price: price, pay: spay, status: spay === "Kredit" ? "Proses Kredit" : "Lunas" });
       touchData(); renderDash();
       done("Penjualan tersimpan di spreadsheet. Kerja bagus!");
     }).catch(function(err){
@@ -2228,7 +2269,7 @@ function wireMkHome(){
 /* ================= OWNER — gaya Apps Script ================= */
 function mkStats(m){
   var ym = ymOf(0), t = todayStr();
-  var sl = monthSales(0).filter(function(s){ return s.mid === m.id; });
+  var sl = countedSales(monthSales(0).filter(function(s){ return s.mid === m.id; }));
   var om = sumPrice(sl);
   var tRp = +m.targetRp || 500000000, tU = +m.targetUnit || 3;
   var konten = 0, tLog = null;
@@ -2299,8 +2340,11 @@ function buildOwnerHome(){
   var p = ym.split("-"); var D = new Date(+p[0], +p[1], 0).getDate();
   var elapsed = Math.max(1, new Date().getDate());
   var sisa = Math.max(0, D - elapsed);
-  var allSales = monthSales(0);
+  var allSalesRaw = monthSales(0);
+  var allSales = countedSales(allSalesRaw);
   var teamOmset = sumPrice(allSales);
+  var menungguAcc = allSalesRaw.filter(function(s){ return saleStatus(s) === "Proses Kredit"; }).length;
+  var accNote = menungguAcc ? '<div class="acc-note"><b>' + menungguAcc + " unit</b> penjualan bulan ini masih berstatus <b>Proses Kredit</b> (menunggu ACC). Ubah statusnya di tab Penjualan.</div>" : "";
   var stats = LIVE.mk.map(function(m){ return { m: m, s: mkStats(m) }; });
   var teamTarget = stats.reduce(function(a, x){ return a + x.s.targetRp; }, 0);
   var teamProj = teamOmset / elapsed * D;
@@ -2402,10 +2446,10 @@ function buildOwnerHome(){
   var kalender = '<div class="mk-card"><h3>Kalender Konten</h3><div class="cal-wrap"><table class="cal"><thead>' + calHead + "</thead><tbody>" + calRows + "</tbody></table></div>" +
     '<p class="mk-sub" style="margin-top:10px">Angka = jumlah konten, titik (&bull;) = hari itu live. Hijau = target 3 konten tercapai.</p></div>';
 
-  var salesSorted = allSales.slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); });
+  var salesSorted = allSalesRaw.slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); });
   var riwayat = '<div class="mk-card"><h3>Riwayat Penjualan</h3>' +
-    (salesSorted.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Marketing</th><th>Mobil</th><th>Harga</th></tr></thead><tbody>' + salesSorted.map(function(s){
-      return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Marketing'>" + escHtml(mkName(s.mid)) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Harga'>" + rp(s.price) + "</td></tr>";
+    (salesSorted.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Marketing</th><th>Mobil</th><th>Harga</th><th>Status</th></tr></thead><tbody>' + salesSorted.map(function(s){
+      return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Marketing'>" + escHtml(mkName(s.mid)) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Harga'>" + rp(s.price) + "</td><td data-l='Status'>" + saleStatusSelect(s) + "</td></tr>";
     }).join("") + "</tbody></table></div>" : '<p class="mk-empty">Belum ada penjualan bulan ini.</p>') + "</div>";
 
   var affLeadsAll = LIVE.pr.filter(function(x){ return x.aff; });
@@ -2462,7 +2506,7 @@ function buildOwnerHome(){
   }
 
   var owRooms = {
-    target: kpis + '<div class="mk-grid">' + proyeksi + motmCard + "</div>" + leaderboard + charts,
+    target: kpis + accNote + '<div class="mk-grid">' + proyeksi + motmCard + "</div>" + leaderboard + charts,
     konten: kalender + kontenVs + ttCard,
     live: liveCard,
     affiliate: affCard
@@ -2780,7 +2824,7 @@ function renderDash(){
     }
     if (dashTab === "tim"){
       var trows = LIVE.mk.map(function(m){
-        var sl = monthSales(0).filter(function(s){ return s.mid === m.id; });
+        var sl = countedSales(monthSales(0).filter(function(s){ return s.mid === m.id; }));
         var om = sumPrice(sl);
         var prs = LIVE.pr.filter(function(p){ return p.mid === m.id; });
         var tRp = +m.targetRp || 500000000, tU = +m.targetUnit || 3;
@@ -2795,10 +2839,10 @@ function renderDash(){
         return "<tr><td data-l='Bulan'><b>" + s.label + "</b></td><td data-l='Unit'>" + s.unit + " unit</td><td data-l='Omset'>" + rp(s.omset) + "</td></tr>";
       }).join("");
       var detail = monthSales(0).slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); }).map(function(s){
-        return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Marketing'>" + escHtml(mkName(s.mid)) + "</td><td data-l='Harga'>" + rp(s.price) + "</td><td data-l='Aksi'>" + (s.id ? '<button class="del-link" type="button" data-act="delSale" data-arg="' + escHtml(s.id) + '">Hapus</button>' : "&mdash;") + "</td></tr>";
+        return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Marketing'>" + escHtml(mkName(s.mid)) + "</td><td data-l='Harga'>" + rp(s.price) + "</td><td data-l='Status'>" + saleStatusSelect(s) + "</td><td data-l='Aksi'>" + (s.id ? '<button class="del-link" type="button" data-act="delSale" data-arg="' + escHtml(s.id) + '">Hapus</button>' : "&mdash;") + "</td></tr>";
       }).join("");
       c.innerHTML = '<div style="height:20px"></div><div class="panel"><h3>Penjualan per Bulan</h3><p class="p-sub">Total 6 bulan terakhir: ' + totalUnit + " unit &middot; " + rp(totalOmset) + '.</p><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Bulan</th><th>Unit Terjual</th><th>Omset</th></tr></thead><tbody>' + srows + "</tbody></table></div></div>" +
-        '<div class="panel"><h3>Detail Penjualan — ' + monthLabel(ymOf(0)) + '</h3><p class="p-sub">' + monthSales(0).length + ' transaksi tercatat bulan ini.</p>' + (detail ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Marketing</th><th>Harga</th><th>Aksi</th></tr></thead><tbody>' + detail + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat bulan ini.</p>') + "</div>";
+        '<div class="panel"><h3>Detail Penjualan — ' + monthLabel(ymOf(0)) + '</h3><p class="p-sub">' + monthSales(0).length + ' transaksi tercatat bulan ini. Status hanya bisa diubah owner dan supervisor; penjualan Reject tidak dihitung ke omzet.</p>' + (detail ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Marketing</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' + detail + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat bulan ini.</p>') + "</div>";
       return;
     }
     /* owner ringkasan — gaya Apps Script: latar terang, kartu putih, satu halaman */
@@ -2809,20 +2853,21 @@ function renderDash(){
   /* ===== MARKETING ===== */
   if (dashTab === "catat"){
     var mine = LIVE.sales.filter(function(s){ return s.mid === CRED.cid; }).slice().sort(function(a, b){ return String(b.date).localeCompare(String(a.date)); });
-    var myMonth = monthSales(0).filter(function(s){ return s.mid === CRED.cid; });
+    var myMonth = countedSales(monthSales(0).filter(function(s){ return s.mid === CRED.cid; }));
     var canDelSale = canManage();
     var srows2 = mine.map(function(s){
-      return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Harga'>" + rp(s.price) + "</td>" + (canDelSale ? "<td data-l='Aksi'>" + (s.id ? '<button class="del-link" type="button" data-act="delSale" data-arg="' + escHtml(s.id) + '">Hapus</button>' : "&mdash;") + "</td>" : "") + "</tr>";
+      return "<tr><td data-l='Tanggal'>" + fmtDate(s.date) + "</td><td data-l='Mobil'><b>" + escHtml(s.car) + "</b></td><td data-l='Harga'>" + rp(s.price) + "</td><td data-l='Status'>" + saleBadge(s) + "</td>" + (canDelSale ? "<td data-l='Aksi'>" + (s.id ? '<button class="del-link" type="button" data-act="delSale" data-arg="' + escHtml(s.id) + '">Hapus</button>' : "&mdash;") + "</td>" : "") + "</tr>";
     }).join("");
     c.innerHTML = '<div style="height:20px"></div><div class="two-col">' +
-      '<div class="panel"><h3>Catat Penjualan Baru</h3><p class="p-sub">Penjualan tersimpan langsung ke spreadsheet Topmax dan menambah pencapaian target Anda.</p>' +
+      '<div class="panel"><h3>Catat Penjualan Baru</h3><p class="p-sub">Penjualan tersimpan langsung ke spreadsheet Topmax dan menambah pencapaian target Anda. Penjualan kredit berstatus Proses Kredit sampai diubah owner/supervisor menjadi ACC, Reject, atau Lunas.</p>' +
       '<form id="sale-form"><div class="form-grid">' +
       '<div class="field"><label for="sf-date">Tanggal</label><input type="date" id="sf-date" value="' + todayStr() + '" required /></div>' +
       '<div class="field"><label for="sf-car">Mobil Terjual</label><select id="sf-car">' + CARS.map(function(x){ return '<option value="' + escHtml(x.name) + '">' + escHtml(x.name) + " (" + x.year + ")</option>"; }).join("") + '<option value="__custom">Lainnya — tulis sendiri (custom)</option>' + "</select></div>" +
       '<div class="field hidden" id="sf-car-custom-wrap"><label for="sf-car-custom">Nama Mobil (custom)</label><input type="text" id="sf-car-custom" placeholder="mis. Avanza 1.5 G (2021)" /></div>' +
       '<div class="field"><label for="sf-price">Harga Deal (Rp)</label><input type="number" id="sf-price" required min="1000000" step="500000" placeholder="mis. 565000000" /></div>' +
+      '<div class="field"><label for="sf-pay">Sistem Pembayaran</label><select id="sf-pay"><option value="Cash">Cash</option><option value="Kredit">Kredit</option></select></div>' +
       '</div><button type="submit" class="btn btn-gold" id="sf-btn">Simpan Penjualan</button></form></div>' +
-      '<div class="panel"><h3>Riwayat Penjualan Saya</h3><p class="p-sub">Bulan ini: <b>' + rp(sumPrice(myMonth)) + "</b> &middot; " + myMonth.length + ' unit</p>' + (srows2 ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Harga</th>' + (canDelSale ? "<th>Aksi</th>" : "") + '</tr></thead><tbody>' + srows2 + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat.</p>') + "</div></div>";
+      '<div class="panel"><h3>Riwayat Penjualan Saya</h3><p class="p-sub">Bulan ini: <b>' + rp(sumPrice(myMonth)) + "</b> &middot; " + myMonth.length + ' unit</p>' + (srows2 ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mobil</th><th>Harga</th><th>Status</th>' + (canDelSale ? "<th>Aksi</th>" : "") + '</tr></thead><tbody>' + srows2 + "</tbody></table></div>" : '<p style="color:var(--ink-2)">Belum ada penjualan tercatat.</p>') + "</div></div>";
     el("sf-car").addEventListener("change", function(){
       var custom = el("sf-car").value === "__custom";
       el("sf-car-custom-wrap").classList.toggle("hidden", !custom);
@@ -2835,11 +2880,11 @@ function renderDash(){
         carVal = el("sf-car-custom").value.trim();
         if (!carVal){ toast("Tulis nama mobil custom dulu."); return; }
       }
-      var payload = { date: el("sf-date").value || todayStr(), car: carVal, price: parseInt(el("sf-price").value, 10) || 0 };
+      var payload = { date: el("sf-date").value || todayStr(), car: carVal, price: parseInt(el("sf-price").value, 10) || 0, pay: el("sf-pay").value };
       if (!(payload.price > 0)){ toast("Isi harga deal yang benar."); return; }
       var btn = el("sf-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
       api("addSale", payload).then(function(){
-        LIVE.sales.push({ id: "", mid: CRED.cid, date: payload.date, car: payload.car, price: payload.price });
+        LIVE.sales.push({ id: "", mid: CRED.cid, date: payload.date, car: payload.car, price: payload.price, pay: payload.pay, status: payload.pay === "Kredit" ? "Proses Kredit" : "Lunas" });
         touchData(); renderDash();
         toast("Penjualan tersimpan di spreadsheet. Kerja bagus!");
         bgReload();
@@ -2954,6 +2999,14 @@ document.addEventListener("keydown", function(e){
   if (!el("wa-modal").classList.contains("hidden")) closeWaPicker();
   if (!el("sale-modal").classList.contains("hidden")) closeSaleModal();
   if (!el("car-modal").classList.contains("hidden")) closeCarDetail();
+});
+
+/* Dropdown status penjualan (owner & supervisor): perubahan langsung
+   disimpan lewat setSaleStatus, tanpa pengajuan. */
+document.addEventListener("change", function(e){
+  var sel = e.target && e.target.closest ? e.target.closest(".sale-status-sel") : null;
+  if (!sel) return;
+  setSaleStatus(sel.getAttribute("data-sale-id"), sel.value);
 });
 
 /* ================= CLICK DISPATCHER =================

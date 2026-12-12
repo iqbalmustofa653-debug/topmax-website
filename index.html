@@ -1821,7 +1821,7 @@ function prospectsTable(list, editable){
   var rows = list.map(function(p){
     var act = editable ? '<td data-l="Aksi"><button class="btn btn-ghost btn-sm" data-act="cycle" data-arg="' + escHtml(p.id) + '">Ubah Status</button> <button class="btn btn-ghost btn-sm" data-act="delPr" data-arg="' + escHtml(p.id) + '">Hapus</button></td>' : "";
     var mk = canManage() ? '<td data-l="Marketing">' + escHtml(mkName(p.mid)) + "</td>" : "";
-    return "<tr><td data-l='Nama'><b>" + escHtml(p.name) + "</b>" + (p.phone ? '<div style="font-size:12.5px;color:var(--ink-2)">' + escHtml(p.phone) + "</div>" : "") + "</td>" +
+    return "<tr><td data-l='Nama'><b>" + escHtml(p.name) + "</b>" + '<div style="font-size:12.5px;color:var(--ink-2)">' + escHtml(prospectPhoneDisplay(p.phone)) + "</div>" + "</td>" +
       "<td data-l='Minat'>" + escHtml(p.car || "—") + (p.note ? '<div style="font-size:12.5px;color:var(--ink-2)">' + escHtml(p.note) + "</div>" : "") + "</td>" +
       "<td data-l='Status'>" + statusPill(p.status) + "</td>" + mk + act + "</tr>";
   }).join("");
@@ -2340,6 +2340,22 @@ function waNumber(phone){
   if (d.indexOf("62") !== 0 || d.length < 10 || d.length > 15) return "";
   return d;
 }
+/* Pertahanan tampilan nomor prospek: nomor kosong atau error spreadsheet
+   (diawali "#", mis. #ERROR! dari +62 yang tersimpan sebagai rumus) tampil
+   sebagai "Nomor belum tersimpan" dan tidak bisa di-chat; nomor 62/+62
+   ditampilkan sebagai 08... sedangkan tautan WA tetap memakai 62.... */
+function prospectPhoneDisplay(phone){
+  var raw = String(phone == null ? "" : phone).trim();
+  if (!raw || raw.charAt(0) === "#") return "Nomor belum tersimpan";
+  var d = raw.replace(/\D/g, "");
+  if (d.indexOf("62") === 0 && d.length > 2) return "0" + d.slice(2);
+  return raw;
+}
+function prospectWaNumber(phone){
+  var raw = String(phone == null ? "" : phone).trim();
+  if (!raw || raw.charAt(0) === "#") return "";
+  return waNumber(raw);
+}
 function remindMarketing(mid){
   var m = (LIVE.mk || []).filter(function(x){ return x.id === mid; })[0]; if (!m) return;
   var num = waNumber(m.wa || m.phone || "");
@@ -2349,7 +2365,7 @@ function remindMarketing(mid){
   window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(msg), "_blank");
 }
 function chatProspect(phone){
-  var num = waNumber(phone);
+  var num = prospectWaNumber(phone);
   if (!num){ toast("Nomor WA prospek ini tidak valid."); return; }
   window.open("https://wa.me/" + num, "_blank");
 }
@@ -2521,8 +2537,8 @@ function buildOwnerHome(){
 
   var prSorted = LIVE.pr.slice().sort(function(a, b){ return String(b.date || "").localeCompare(String(a.date || "")); });
   var prRows = prSorted.map(function(x){
-    var num = waNumber(x.phone);
-    return "<tr><td data-l='Tgl'>" + (x.date ? fmtDate(x.date) : "—") + "</td><td data-l='Marketing'>" + escHtml(mkName(x.mid)) + "</td><td data-l='Nama'><b>" + escHtml(x.name) + "</b></td><td data-l='WA'>" + escHtml(x.phone || "—") + "</td><td data-l='Mobil'>" + escHtml(x.car || "—") + "</td><td data-l='Sumber'>" + escHtml(x.source || (x.aff ? "Affiliate" : "Manual")) + "</td><td data-l='Catatan'>" + escHtml(x.note || "—") + "</td><td data-l='Status'>" + statusPill(x.status) + "</td><td data-l='Aksi'>" + (num ? '<button class="btn-green" type="button" data-act="chatPr" data-arg="' + escHtml(x.phone) + '">Chat</button>' : "") + "</td></tr>";
+    var num = prospectWaNumber(x.phone);
+    return "<tr><td data-l='Tgl'>" + (x.date ? fmtDate(x.date) : "—") + "</td><td data-l='Marketing'>" + escHtml(mkName(x.mid)) + "</td><td data-l='Nama'><b>" + escHtml(x.name) + "</b></td><td data-l='WA'>" + escHtml(prospectPhoneDisplay(x.phone)) + "</td><td data-l='Mobil'>" + escHtml(x.car || "—") + "</td><td data-l='Sumber'>" + escHtml(x.source || (x.aff ? "Affiliate" : "Manual")) + "</td><td data-l='Catatan'>" + escHtml(x.note || "—") + "</td><td data-l='Status'>" + statusPill(x.status) + "</td><td data-l='Aksi'>" + (num ? '<button class="btn-green" type="button" data-act="chatPr" data-arg="' + escHtml(num) + '">Chat</button>' : "") + "</td></tr>";
   }).join("");
   var prCard = '<div class="mk-card"><h3>Prospek Semua Marketing</h3>' +
     (prSorted.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tgl</th><th>Marketing</th><th>Nama</th><th>WA</th><th>Mobil</th><th>Sumber</th><th>Catatan</th><th>Status</th><th></th></tr></thead><tbody>' + prRows + "</tbody></table></div>" : '<p class="mk-empty">Belum ada prospek tercatat.</p>') + "</div>";

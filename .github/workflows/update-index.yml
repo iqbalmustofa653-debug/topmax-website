@@ -1,0 +1,38 @@
+name: Update website dari topmax-update.zip
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/update-index.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Unzip update ke root repo
+        run: |
+          unzip -o topmax-update.zip
+          rm topmax-update.zip
+
+      - name: Commit dan push hasil unzip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan untuk di-commit."
+            exit 0
+          fi
+          git commit -m "Artikel baru: Jual Beli Mobil Bekas Kediri"
+          git push origin HEAD:main

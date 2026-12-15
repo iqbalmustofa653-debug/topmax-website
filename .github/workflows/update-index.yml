@@ -1,9 +1,6 @@
 name: Update index
 
-on:
-  push:
-    paths:
-      - '.github/workflows/update-index.yml'
+on: workflow_dispatch
 
 permissions:
   contents: write

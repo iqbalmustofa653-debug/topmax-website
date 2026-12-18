@@ -533,6 +533,20 @@ var CARS = [
   { id:3, slug:"bmw-f30-2017", name:"BMW F30", price:370000000 },
   { id:4, slug:"luxio-2017", name:"Luxio X 1.5", price:155000000 }
 ];
+/* Slug halaman detail per unit: backend belum mengirim slug, jadi dipetakan
+   dari id unit di frontend. Kunci boleh id persis atau awalan id-nya. */
+var CAR_PAGE_BY_ID = {
+  "c35b2cdc":"swift-2011", "82c16560":"fortuner-2016", "1472a564":"innova-2018",
+  "5c741237":"subaru-impreza-2012", "82418ad9":"avanza-2023", "5a968fa6":"livina-2019",
+  "5e1f5450":"brio-2019", "apv2016":"apv-2016", "grandmax2018":"grand-max-2018",
+  "bmwf302017":"bmw-f30-2017", "luxio2017":"luxio-2017"
+};
+function carPageSlug(id){
+  var k = String(id == null ? "" : id);
+  if (CAR_PAGE_BY_ID[k]) return CAR_PAGE_BY_ID[k];
+  for (var p in CAR_PAGE_BY_ID){ if (k.indexOf(p) === 0) return CAR_PAGE_BY_ID[p]; }
+  return "";
+}
 function rp(n){ return "Rp " + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
 function rpShort(n){
   if (n >= 1000000000) return "Rp " + (n/1000000000).toString().replace(".", ",").replace(/,?0+$/, "") + " M";
@@ -578,7 +592,7 @@ function loadPublicCars(){
     if (j && j.ok && Array.isArray(j.cars) && j.cars.length){
       var prev = el("sim-car").value;
       CARS = j.cars.map(function(c){
-        return { id:c.id, slug:c.slug || "", name:(c.name || "") + (c.year ? " " + c.year : ""), price:+c.price || 0 };
+        return { id:c.id, slug:c.slug || carPageSlug(c.id), name:(c.name || "") + (c.year ? " " + c.year : ""), price:+c.price || 0 };
       });
       fillSimCars();
       if (simTouched && CARS.some(function(c){ return String(c.id) === String(prev); })) el("sim-car").value = prev;

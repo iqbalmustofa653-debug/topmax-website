@@ -634,6 +634,12 @@
   .sv-badge{display:inline-block;vertical-align:2px;background:var(--gold);color:#171106;font-size:9.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-left:7px;font-family:"Archivo",sans-serif}
   .sv-note{margin-top:12px;background:var(--amber-bg);border:1.5px solid #e8a812;color:var(--ink);border-radius:12px;padding:11px 15px;font-size:13.5px;line-height:1.5}
   .prop-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fdf0d3;border:1.5px solid #e8a812;color:#4d3800;border-radius:14px;padding:13px 16px;margin-bottom:16px;font-size:14.5px}
+  /* ---------- Pre Order ---------- */
+  .tab-badge{display:inline-block;min-width:20px;text-align:center;background:#d92d20;color:#fff;font-size:11.5px;font-weight:900;padding:1px 6px;border-radius:999px;margin-left:5px;vertical-align:1px}
+  .po-item{padding:12px 0;border-bottom:1px dashed var(--line)}
+  .po-item:last-child{border-bottom:0}
+  .po-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15.5px}
+  .po-meta{font-size:13.5px;color:var(--ink-2);margin-top:3px;line-height:1.5;word-break:break-word}
 
   /* ================= Responsif: tablet & HP =================
      Semua aturan layout mobile hanya berlaku di <=1024px.
@@ -1336,7 +1342,7 @@ function toast(msg){
   clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 2800);
 }
 function statusPill(s){
-  var map = { "Baru":"pill-blue", "Follow-up":"pill-amber", "Survey":"pill-blue", "Nego":"pill-amber", "Deal":"pill-green", "Batal":"pill-red", "Ready":"pill-green", "Tersedia":"pill-green", "Booked":"pill-amber", "Terjual":"pill-grey", "Proses Kredit":"pill-amber", "ACC":"pill-green", "Reject":"pill-red", "Lunas":"pill-blue" };
+  var map = { "Baru":"pill-blue", "Follow-up":"pill-amber", "Survey":"pill-blue", "Nego":"pill-amber", "Deal":"pill-green", "Batal":"pill-red", "Diproses":"pill-amber", "Terpenuhi":"pill-green", "Ready":"pill-green", "Tersedia":"pill-green", "Booked":"pill-amber", "Terjual":"pill-grey", "Proses Kredit":"pill-amber", "ACC":"pill-green", "Reject":"pill-red", "Lunas":"pill-blue" };
   return '<span class="pill ' + (map[s]||"pill-grey") + '">' + escHtml(s) + "</span>";
 }
 function credit(price, dpPct, months){
@@ -1728,6 +1734,197 @@ function setSaleStatus(id, status){
     toast(e.message);
   });
 }
+/* ================= PRE ORDER =================
+   Customer mencari mobil yang stoknya belum ada: marketing mengajukan
+   pre order (addPO) dan owner menerima laporannya di tab Pre Order.
+   Owner dan supervisor (Eva) mengubah status langsung lewat dropdown
+   (setPOStatus: Baru / Diproses / Terpenuhi / Batal, pola yang sama
+   dengan setSaleStatus) dan menghapus lewat delPO — owner langsung,
+   supervisor menjadi pengajuan, pola yang sama dengan hapus penjualan.
+   Data berasal dari load().preorder; backend lama yang belum mengirim
+   field itu membuat daftar tampil kosong, bukan error. */
+var PO_STATUSES = ["Baru", "Diproses", "Terpenuhi", "Batal"];
+var poFilter = "Semua";
+var pendingDelPO = null;
+function poList(){ return (LIVE && Array.isArray(LIVE.preorder)) ? LIVE.preorder : []; }
+function poStatus(p){ return (p && p.status) || "Baru"; }
+function poNewCount(){ return poList().filter(function(p){ return poStatus(p) === "Baru"; }).length; }
+function poTabLabel(){
+  var n = poNewCount();
+  return "Pre Order" + (n > 0 ? ' <span class="tab-badge">' + n + "</span>" : "");
+}
+function poBudgetNum(b){
+  if (b == null || b === "") return null;
+  if (typeof b === "number") return b > 0 ? b : null;
+  var s = String(b).trim();
+  if (!/^[\d.,\s]+$/.test(s)) return null;
+  var n = parseInt(s.replace(/\D/g, ""), 10);
+  return n > 0 ? n : null;
+}
+function poBudgetLabel(b){
+  var n = poBudgetNum(b);
+  if (n != null) return rp(n);
+  var s = String(b == null ? "" : b).trim();
+  return s || "—";
+}
+function poSorted(list){
+  return list.slice().sort(function(a, b){ return String(b.date || "").localeCompare(String(a.date || "")); });
+}
+function poStatusSelect(p){
+  if (!p.id) return statusPill(poStatus(p));
+  var cur = poStatus(p);
+  return '<select class="sale-status-sel po-status-sel" data-po-id="' + escHtml(p.id) + '" aria-label="Status pre order ' + escHtml(p.car || "") + '">' +
+    PO_STATUSES.map(function(st){ return '<option value="' + st + '"' + (st === cur ? " selected" : "") + ">" + st + "</option>"; }).join("") +
+    "</select>";
+}
+function setPOStatus(id, status){
+  var p = poList().filter(function(x){ return String(x.id) === String(id); })[0];
+  if (!p) return;
+  var prev = poStatus(p);
+  if (status === prev) return;
+  /* Tampilan dan badge tab berubah seketika dari data lokal; server
+     menyusul di belakang, lalu data segar dimuat ulang diam-diam. */
+  p.status = status; touchData(); renderDashTabs(); renderDash();
+  api("setPOStatus", { id: id, status: status }).then(function(){
+    toast("Status pre order " + (p.car || "") + " (" + (p.customer || "") + ") diubah menjadi " + status + " — tersimpan di spreadsheet.");
+    bgReload();
+  }).catch(function(e){
+    p.status = prev; touchData(); renderDashTabs(); renderDash();
+    toast(e.message);
+  });
+}
+function askDelPO(id){
+  var p = poList().filter(function(x){ return String(x.id) === String(id); })[0]; if (!p) return;
+  if (!canManage()){ toast("Menu hapus pre order hanya untuk owner dan supervisor."); return; }
+  pendingDelPO = p.id;
+  el("sale-modal").innerHTML =
+    '<div class="modal-back" data-act="closeSaleBg" style="place-items:center;padding:20px"><div class="modal" style="max-width:420px;border-radius:18px">' +
+    '<div style="padding:26px 24px;text-align:center">' +
+    '<h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Hapus pre order ini?</h3>' +
+    '<p style="color:var(--ink-2);margin:0 0 6px"><b>' + escHtml(p.car || "—") + "</b><br />Customer: " + escHtml(p.customer || "—") + " &middot; diajukan " + escHtml(mkName(p.mid)) + (p.date ? " &middot; " + fmtDate(p.date) : "") + "</p>" +
+    '<p style="color:var(--ink-2);margin:0 0 20px;font-size:14px">' + (isSv() ? "Penghapusan ini akan dikirim sebagai pengajuan ke owner dan baru berlaku setelah disetujui." : "Pre order akan dihapus dari spreadsheet dan tidak lagi tampil di laporan owner maupun daftar marketing pengaju.") + "</p>" +
+    '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-ghost" data-act="closeSale">Batal</button>' +
+    '<button class="btn" id="dpo-btn" style="background:var(--red);color:#fff" data-act="delPOYes">Ya, Hapus</button></div>' +
+    "</div></div></div>";
+  el("sale-modal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function doDelPO(){
+  if (pendingDelPO == null) return;
+  var id = pendingDelPO;
+  var btn = el("dpo-btn"); if (btn){ btn.disabled = true; btn.textContent = "Menghapus…"; }
+  api("delPO", { id: id }).then(function(res){
+    var pending = !!(res && res.pending);
+    /* Bila benar-benar terhapus (owner), baris langsung hilang dari data
+       lokal; bila masih pengajuan (supervisor), pre order tetap tampil
+       sampai owner menyetujui. Data segar menyusul di latar belakang. */
+    if (!pending && LIVE && Array.isArray(LIVE.preorder)){
+      LIVE.preorder = LIVE.preorder.filter(function(x){ return String(x.id) !== String(id); });
+      touchData();
+    }
+    closeSaleModal(); renderDashTabs(); renderDash();
+    toast(pending ? ((res && res.msg) || "Pengajuan dikirim ke owner untuk persetujuan.") : "Pre order dihapus dari spreadsheet.");
+    bgReload();
+  }).catch(function(e){ closeSaleModal(); toast(e.message); });
+}
+function poFormPanel(){
+  return '<div class="panel"><h3>Ajukan Pre Order</h3><p class="p-sub">Customer mencari mobil yang stoknya belum ada? Ajukan di sini — laporannya langsung masuk ke owner untuk dicarikan unitnya.</p>' +
+    '<form id="po-form"><div class="form-grid">' +
+    '<div class="field"><label for="po-customer">Nama Customer</label><input type="text" id="po-customer" required placeholder="mis. Bapak Andi" /></div>' +
+    '<div class="field"><label for="po-phone">No. WhatsApp Customer</label><input type="text" id="po-phone" inputmode="tel" required placeholder="08xxxxxxxxxx" /></div>' +
+    '<div class="field"><label for="po-car">Mobil yang Dicari</label><input type="text" id="po-car" required placeholder="mis. Fortuner VRZ 2022 warna putih" /></div>' +
+    '<div class="field"><label for="po-budget">Budget / Estimasi Harga (Rp)</label><input type="text" id="po-budget" inputmode="numeric" placeholder="mis. 450.000.000" /><div class="hint">Kosongkan bila customer belum menyebut budget.</div></div>' +
+    '</div>' +
+    '<div class="field"><label for="po-note">Catatan</label><input type="text" id="po-note" placeholder="mis. Kredit, DP siap 100 jt, tukar tambah Avanza" /></div>' +
+    '<button type="submit" class="btn btn-gold" id="po-btn" style="width:100%">Kirim Pre Order ke Owner</button></form></div>';
+}
+function wirePoForm(){
+  var form = el("po-form"); if (!form) return;
+  var budget = el("po-budget");
+  if (budget) budget.addEventListener("input", function(){
+    budget.value = katPriceFmt(budget.value.replace(/\D/g, ""));
+  });
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    var customer = el("po-customer").value.trim();
+    var phone = el("po-phone").value.trim();
+    var car = el("po-car").value.trim();
+    var budgetVal = parseInt(el("po-budget").value.replace(/\D/g, ""), 10) || 0;
+    var note = el("po-note").value.trim();
+    if (!customer){ toast("Isi nama customer dulu."); return; }
+    if (!prospectWaNumber(phone)){ toast("Nomor WhatsApp customer tidak valid. Tulis seperti 08xxxxxxxxxx."); return; }
+    if (!car){ toast("Isi mobil yang dicari customer dulu."); return; }
+    var payload = { customer: customer, phone: phone, car: car, budget: budgetVal || "", note: note };
+    if (!LIVE.preorder) LIVE.preorder = [];
+    /* Optimistic: pre order langsung tampil di daftar (dan badge tab
+       owner/Eva ikut naik) sebelum server menjawab; bila server menolak,
+       barisnya ditarik kembali dan isian formulir dikembalikan. */
+    var temp = { id: "", mid: CRED.cid, date: todayStr(), customer: customer, phone: phone, car: car, budget: payload.budget, note: note, status: "Baru" };
+    LIVE.preorder.push(temp);
+    poFilter = "Semua";
+    touchData(); renderDashTabs(); renderDash();
+    api("addPO", payload).then(function(res){
+      if (res && res.id) temp.id = res.id;
+      toast("Pre order " + car + " terkirim ke owner. Terima kasih!");
+      bgReload();
+    }).catch(function(err){
+      LIVE.preorder = LIVE.preorder.filter(function(x){ return x !== temp; });
+      touchData(); renderDashTabs(); renderDash();
+      if (el("po-customer")) el("po-customer").value = customer;
+      if (el("po-phone")) el("po-phone").value = phone;
+      if (el("po-car")) el("po-car").value = car;
+      if (el("po-budget")) el("po-budget").value = budgetVal ? katPriceFmt(String(budgetVal)) : "";
+      if (el("po-note")) el("po-note").value = note;
+      toast(err.message);
+    });
+  });
+}
+function buildPoMine(){
+  var mine = poSorted(poList().filter(function(p){ return CRED && String(p.mid) === String(CRED.cid); }));
+  var items = mine.map(function(p){
+    return '<div class="po-item"><div class="po-item-head"><b>' + escHtml(p.car || "—") + "</b>" + statusPill(poStatus(p)) + "</div>" +
+      '<div class="po-meta">Customer: <b>' + escHtml(p.customer || "—") + "</b> &middot; " + escHtml(prospectPhoneDisplay(p.phone)) + "</div>" +
+      '<div class="po-meta">Budget: ' + escHtml(poBudgetLabel(p.budget)) + " &middot; diajukan " + (p.date ? fmtDate(p.date) : "—") + "</div>" +
+      (p.note ? '<div class="po-meta">' + escHtml(p.note) + "</div>" : "") + "</div>";
+  }).join("");
+  return '<div style="height:20px"></div><div class="two-col">' + poFormPanel() +
+    '<div class="panel"><h3>Pre Order Saya</h3><p class="p-sub">Status diperbarui owner/supervisor: Baru &rarr; Diproses &rarr; Terpenuhi. Batal berarti permintaan tidak dilanjutkan.</p>' +
+    (items || '<p style="color:var(--ink-2)">Belum ada pre order. Ajukan lewat formulir di samping bila customer mencari mobil yang stoknya belum ada.</p>') +
+    "</div></div>";
+}
+function buildPoManage(){
+  var all = poSorted(poList());
+  var baru = poNewCount();
+  var counts = { "Semua": all.length };
+  PO_STATUSES.forEach(function(st){ counts[st] = all.filter(function(p){ return poStatus(p) === st; }).length; });
+  var filters = ["Semua"].concat(PO_STATUSES).map(function(st){
+    return '<button type="button" class="room-pill' + (poFilter === st ? " on" : "") + '" data-act="poFilter" data-arg="' + st + '">' + st + " (" + counts[st] + ")</button>";
+  }).join("");
+  var list = poFilter === "Semua" ? all : all.filter(function(p){ return poStatus(p) === poFilter; });
+  var rows = list.map(function(p){
+    var num = prospectWaNumber(p.phone);
+    return "<tr><td data-l='Tanggal'>" + (p.date ? fmtDate(p.date) : "—") + "</td>" +
+      "<td data-l='Marketing'>" + escHtml(mkName(p.mid)) + "</td>" +
+      "<td data-l='Customer'><b>" + escHtml(p.customer || "—") + "</b></td>" +
+      "<td data-l='No. WA'>" + escHtml(prospectPhoneDisplay(p.phone)) + (num ? ' <button class="btn-green" type="button" data-act="chatPr" data-arg="' + escHtml(num) + '">Chat WA</button>' : "") + "</td>" +
+      "<td data-l='Mobil Dicari'><b>" + escHtml(p.car || "—") + "</b></td>" +
+      "<td data-l='Budget'>" + escHtml(poBudgetLabel(p.budget)) + "</td>" +
+      "<td data-l='Catatan'>" + escHtml(p.note || "—") + "</td>" +
+      "<td data-l='Status'>" + poStatusSelect(p) + "</td>" +
+      "<td data-l='Aksi'>" + (p.id ? '<button class="del-link" type="button" data-act="delPO" data-arg="' + escHtml(p.id) + '">Hapus</button>' : "—") + "</td></tr>";
+  }).join("");
+  var head = '<div class="panel"><h3>Pre Order dari Marketing</h3><p class="p-sub">Customer yang mencari mobil yang stoknya belum ada. ' +
+    (baru ? "<b>" + baru + " pre order berstatus Baru</b> menunggu diproses. " : "") +
+    "Ubah status lewat dropdown — perubahan langsung tersimpan di spreadsheet dan terlihat oleh marketing pengaju.</p>" +
+    '<div class="room-nav" role="tablist">' + filters + "</div>" +
+    (rows ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Marketing</th><th>Customer</th><th>No. WA</th><th>Mobil Dicari</th><th>Budget</th><th>Catatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' + rows + "</tbody></table></div>"
+          : '<p style="color:var(--ink-2)">' + (all.length ? "Tidak ada pre order berstatus " + escHtml(poFilter) + "." : "Belum ada pre order masuk dari marketing.") + "</p>") +
+    "</div>";
+  /* Eva juga marketing: ia bisa mengajukan pre order atas namanya sendiri
+     dari tab yang sama; owner hanya melihat laporan dan mengubah status. */
+  return '<div style="height:20px"></div>' + (isSv() ? poFormPanel() : "") + head;
+}
+
 function initials(name){ return String(name || "?").split(/\s+/).map(function(w){ return w.charAt(0); }).join("").slice(0, 2).toUpperCase(); }
 function activeProspects(list){ return list.filter(function(p){ return p.status !== "Deal" && p.status !== "Batal"; }); }
 
@@ -1809,9 +2006,9 @@ function memoChart(key, build){
 }
 function propTabLabel(n){ return "Pengajuan" + (n > 0 ? " (" + n + ")" : ""); }
 function dashTabsFor(){
-  if (isOwner()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"],["katalog","Kelola Katalog"],["pengajuan", propTabLabel(((LIVE && LIVE.pengajuan) || []).length)]];
-  if (isSv()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["tim","Tim Marketing"],["data","Data Marketing"],["katalog","Kelola Katalog"],["pengajuan", propTabLabel(myProposals().length)],["catat","Catat Penjualan"],["prospekSaya","Prospek Saya"],["ringkasanSaya","Ringkasan Saya"]];
-  return [["ringkasan","Ringkasan"],["catat","Catat Penjualan"],["prospek","Prospek Saya"]];
+  if (isOwner()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["preorder", poTabLabel()],["tim","Tim Marketing"],["data","Data Marketing"],["katalog","Kelola Katalog"],["pengajuan", propTabLabel(((LIVE && LIVE.pengajuan) || []).length)]];
+  if (isSv()) return [["ringkasan","Ringkasan"],["penjualan","Penjualan"],["prospek","Prospek"],["preorder", poTabLabel()],["tim","Tim Marketing"],["data","Data Marketing"],["katalog","Kelola Katalog"],["pengajuan", propTabLabel(myProposals().length)],["catat","Catat Penjualan"],["prospekSaya","Prospek Saya"],["ringkasanSaya","Ringkasan Saya"]];
+  return [["ringkasan","Ringkasan"],["catat","Catat Penjualan"],["prospek","Prospek Saya"],["preorder","Pre Order"]];
 }
 function renderDashTabs(){
   el("dash-tabs").innerHTML = dashTabsFor().map(function(t){
@@ -2592,6 +2789,12 @@ function buildOwnerHome(){
     if (myProps.length) propBanner = '<div class="prop-banner"><span>Anda punya <b>' + myProps.length + ' pengajuan</b> yang menunggu persetujuan owner.</span><button class="btn btn-gold btn-sm" type="button" data-act="tab" data-arg="pengajuan">Lihat Pengajuan</button></div>';
   }
 
+  var poBaru = poNewCount();
+  var poBanner = "";
+  if (poBaru > 0){
+    poBanner = '<div class="prop-banner"><span>Ada <b>' + poBaru + " pre order baru</b> dari marketing — customer mencari mobil yang stoknya belum ada.</span><button class=\"btn btn-gold btn-sm\" type=\"button\" data-act=\"tab\" data-arg=\"preorder\">Lihat Pre Order</button></div>";
+  }
+
   var owRooms = {
     target: kpis + accNote + '<div class="mk-grid">' + proyeksi + motmCard + "</div>" + leaderboard + charts,
     konten: kalender + kontenVs + ttCard,
@@ -2599,7 +2802,7 @@ function buildOwnerHome(){
     affiliate: affCard
   };
   var owNav = roomNav([["target","Target"],["konten","Konten"],["live","Live"],["affiliate","Affiliate"]], ownerRoom, "oroom");
-  return propBanner + buildRulesCard() + buildReportCard() + owNav + (owRooms[ownerRoom] || owRooms.target);
+  return poBanner + propBanner + buildRulesCard() + buildReportCard() + owNav + (owRooms[ownerRoom] || owRooms.target);
 }
 
 /* ================= DOWNLOAD LAPORAN (owner & supervisor) =================
@@ -2609,8 +2812,9 @@ function buildOwnerHome(){
    (Office Open XML); di sini ZIP ditulis tanpa kompresi (metode store)
    lengkap dengan CRC32, jadi hasilnya file Excel asli yang bisa dibuka
    di Excel, Google Sheets, dan LibreOffice.
-   Isi: Ringkasan, Per Marketing, Penjualan, Prospek, Konten TikTok
-   (termasuk tanda hari yang belum memenuhi target 3 konten), dan Live.
+   Isi: Ringkasan, Per Marketing, Penjualan, Prospek, Pre Order,
+   Konten TikTok (termasuk tanda hari yang belum memenuhi target
+   3 konten), dan Live.
    Penjualan Reject tampil di rincian tetapi tidak dihitung ke unit dan
    omzet, sama seperti aturan dashboard. */
 var repPeriod = "hari", repDate = "";
@@ -2672,7 +2876,7 @@ function buildReportCard(){
     return '<button type="button" class="' + (repPeriod === o[0] ? "on" : "") + '" data-act="repPeriod" data-arg="' + o[0] + '" aria-pressed="' + (repPeriod === o[0] ? "true" : "false") + '">' + o[1] + "</button>";
   }).join("");
   return '<div class="rep-card"><h3>' + icoDl + ' Download Laporan</h3>' +
-    '<p class="rep-sub">File Excel berisi ringkasan, capaian per marketing, rincian penjualan &amp; prospek, aktivitas konten TikTok, dan laporan live pada periode terpilih.</p>' +
+    '<p class="rep-sub">File Excel berisi ringkasan, capaian per marketing, rincian penjualan, prospek &amp; pre order, aktivitas konten TikTok, dan laporan live pada periode terpilih.</p>' +
     '<div class="rep-seg" role="group" aria-label="Pilihan periode laporan">' + seg + "</div>" +
     '<div class="rep-row"><div class="rep-f"><label for="rep-date" id="rep-date-label">' + repDateLabel() + '</label>' +
     '<input class="rep-date" id="rep-date" type="date" value="' + repDateVal() + '" /></div>' +
@@ -2712,6 +2916,7 @@ function reportData(r){
   var sales = (LIVE.sales || []).filter(function(s){ return inRepRange(s.date, r); }).slice().sort(byDateAsc);
   var counted = countedSales(sales);
   var pr = (LIVE.pr || []).filter(function(p){ return inRepRange(p.date, r); }).slice().sort(byDateAsc);
+  var po = poList().filter(function(p){ return inRepRange(p.date, r); }).slice().sort(byDateAsc);
   var logs = (LIVE.logs || []).filter(function(l){ return inRepRange(l.date, r); });
   var lives = (LIVE.lv || []).filter(function(v){ return inRepRange(v.date, r); }).slice().sort(byDateAsc);
   var today = todayStr();
@@ -2770,6 +2975,7 @@ function reportData(r){
     var rows = contentRows.filter(function(x){ return x.mid === m.id; });
     return { m: m, unit: sl.length, omzet: sumPrice(sl),
       prospek: pr.filter(function(p){ return p.mid === m.id; }).length,
+      preorder: po.filter(function(p){ return p.mid === m.id; }).length,
       konten: logs.filter(function(l){ return l.mid === m.id; }).reduce(function(a, l){ return a + (+l.content || 0); }, 0),
       hariMemenuhi: rows.filter(function(x){ return x.status === "Memenuhi target"; }).length,
       hariJatuhTempo: rows.filter(function(x){ return x.date <= today; }).length,
@@ -2780,7 +2986,7 @@ function reportData(r){
   });
 
   var kontenTotal = logs.reduce(function(a, l){ return a + (+l.content || 0); }, 0);
-  return { sales: sales, counted: counted, pr: pr, logs: logs, liveRows: liveRows,
+  return { sales: sales, counted: counted, pr: pr, po: po, logs: logs, liveRows: liveRows,
     contentRows: contentRows, perMk: perMk,
     unit: counted.length, omzet: sumPrice(counted),
     reject: sales.length - counted.length, kontenTotal: kontenTotal,
@@ -2788,7 +2994,7 @@ function reportData(r){
     durTotal: liveRows.reduce(function(a, v){ return a + (v.dur || 0); }, 0),
     viewersTotal: liveRows.reduce(function(a, v){ return a + (v.viewers || 0); }, 0),
     leadsTotal: liveRows.reduce(function(a, v){ return a + (v.leads || 0); }, 0),
-    empty: !sales.length && !pr.length && !kontenTotal && !liveRows.length };
+    empty: !sales.length && !pr.length && !po.length && !kontenTotal && !liveRows.length };
 }
 
 /* ---------- Penulis .xlsx (ZIP store + Office Open XML) ---------- */
@@ -2982,6 +3188,8 @@ function buildReportFile(period, dateStr){
     [{ v: "Transaksi penjualan tercatat", s: XS.text }, { v: d.sales.length, s: XS.center }],
     [{ v: "Penjualan Reject (tidak dihitung ke unit & omzet)", s: XS.text }, { v: d.reject, s: XS.center }],
     [{ v: "Prospek baru", s: XS.text }, { v: d.pr.length, s: XS.center }],
+    [{ v: "Pre order masuk (mobil dicari customer, stok belum ada)", s: XS.text }, { v: d.po.length, s: XS.center }],
+    [{ v: "Pre order masih berstatus Baru (menunggu diproses)", s: XS.text }, { v: d.po.filter(function(p){ return poStatus(p) === "Baru"; }).length, s: XS.center }],
     [{ v: "Konten TikTok tercatat", s: XS.text }, { v: d.kontenTotal, s: XS.center }],
     [{ v: "Hari-marketing memenuhi target 3 konten", s: XS.text }, { v: d.memenuhi + " dari " + d.jatuhTempo + " hari-marketing", s: XS.center }],
     [{ v: "Hari-marketing belum memenuhi target 3 konten", s: XS.text }, { v: d.belum, s: d.belum ? XS.bad : XS.center }],
@@ -2996,13 +3204,13 @@ function buildReportFile(period, dateStr){
   var sheetRingkasan = xlsxSheet(sumRows, [52, 30], { merges: sumTitle.merges.concat(["A" + sumRows.length + ":B" + sumRows.length]) });
 
   /* --- Per Marketing --- */
-  var mkHead = ["Marketing", "Unit Terjual", "Omzet", "Prospek Baru", "Konten TikTok", "Hari Konten ≥3", "Live (sesi)", "Target Omzet / Bulan", "Capaian Omzet", "Target Unit / Bulan", "Capaian Unit"];
+  var mkHead = ["Marketing", "Unit Terjual", "Omzet", "Prospek Baru", "Pre Order", "Konten TikTok", "Hari Konten ≥3", "Live (sesi)", "Target Omzet / Bulan", "Capaian Omzet", "Target Unit / Bulan", "Capaian Unit"];
   var mkTitle = titleRows("Capaian per Marketing — " + r.kind, mkHead.length);
   var mkRows = mkTitle.rows.concat([headerRow(mkHead)]);
   d.perMk.forEach(function(x){
     mkRows.push([
       { v: x.m.name, s: XS.text }, { v: x.unit, s: XS.center }, { v: x.omzet, s: XS.money },
-      { v: x.prospek, s: XS.center }, { v: x.konten, s: XS.center },
+      { v: x.prospek, s: XS.center }, { v: x.preorder, s: XS.center }, { v: x.konten, s: XS.center },
       { v: x.hariMemenuhi + "/" + x.hariJatuhTempo + " hari", s: XS.center },
       { v: x.live, s: XS.center }, { v: x.targetRp, s: XS.money },
       { v: x.targetRp ? x.omzet / x.targetRp : 0, s: XS.pct },
@@ -3015,7 +3223,7 @@ function buildReportFile(period, dateStr){
   var totTargetUnit = d.perMk.reduce(function(a, x){ return a + x.targetUnit; }, 0);
   mkRows.push([
     { v: "TOTAL TIM", s: XS.bold }, { v: d.unit, s: XS.boldCenter }, { v: d.omzet, s: XS.boldMoney },
-    { v: d.pr.length, s: XS.boldCenter }, { v: d.kontenTotal, s: XS.boldCenter },
+    { v: d.pr.length, s: XS.boldCenter }, { v: d.po.length, s: XS.boldCenter }, { v: d.kontenTotal, s: XS.boldCenter },
     { v: d.memenuhi + "/" + d.jatuhTempo + " hari", s: XS.boldCenter },
     { v: d.liveRows.length, s: XS.boldCenter }, { v: totTargetRp, s: XS.boldMoney },
     { v: totTargetRp ? d.omzet / totTargetRp : 0, s: XS.pct },
@@ -3024,7 +3232,7 @@ function buildReportFile(period, dateStr){
   ]);
   mkRows.push([]);
   mkRows.push([{ v: "Target adalah target bulanan per marketing; capaian dihitung dari hasil pada periode laporan ini.", s: XS.note }]);
-  var sheetMk = xlsxSheet(mkRows, [24, 13, 18, 13, 14, 15, 12, 20, 14, 16, 13],
+  var sheetMk = xlsxSheet(mkRows, [24, 13, 18, 13, 12, 14, 15, 12, 20, 14, 16, 13],
     { freeze: mkTitle.rows.length + 1, merges: mkTitle.merges.concat(["A" + mkRows.length + ":" + colName(mkHead.length - 1) + mkRows.length]) });
 
   /* --- Penjualan --- */
@@ -3074,6 +3282,32 @@ function buildReportFile(period, dateStr){
     { freeze: prTitle.rows.length + 1,
       filter: d.pr.length ? "A" + (prFirst - 1) + ":I" + (prFirst + d.pr.length - 1) : "",
       merges: prTitle.merges.concat(d.pr.length ? [] : ["A" + prFirst + ":I" + prFirst]) });
+
+  /* --- Pre Order --- */
+  var poHead = ["No", "Tanggal", "Marketing", "Customer", "No. WA", "Mobil Dicari", "Budget", "Catatan", "Status"];
+  var poTitle = titleRows("Rincian Pre Order — " + r.kind, poHead.length,
+    "Pre order = customer mencari mobil yang stoknya belum ada, diajukan marketing untuk dicarikan unitnya.");
+  var poRows = poTitle.rows.concat([headerRow(poHead)]);
+  var poFirst = poRows.length + 1;
+  d.po.forEach(function(p, i){
+    var bn = poBudgetNum(p.budget);
+    var st = poStatus(p);
+    poRows.push([
+      { v: i + 1, s: XS.center },
+      { v: p.date ? fmtDateFull(String(p.date).slice(0, 10)) : "—", s: XS.text },
+      { v: mkName(p.mid), s: XS.text }, { v: p.customer || "—", s: XS.text },
+      { v: prospectPhoneDisplay(p.phone), s: XS.text },
+      { v: p.car || "—", s: XS.text },
+      bn != null ? { v: bn, s: XS.money } : { v: poBudgetLabel(p.budget), s: XS.text },
+      { v: p.note || "—", s: XS.wrap },
+      { v: st, s: st === "Terpenuhi" ? XS.good : (st === "Batal" ? XS.bad : XS.center) }
+    ]);
+  });
+  if (!d.po.length) poRows.push(emptyRow("Tidak ada pre order masuk pada periode ini.", poHead.length));
+  var sheetPo = xlsxSheet(poRows, [6, 21, 20, 26, 18, 32, 18, 36, 14],
+    { freeze: poTitle.rows.length + 1,
+      filter: d.po.length ? "A" + (poFirst - 1) + ":I" + (poFirst + d.po.length - 1) : "",
+      merges: poTitle.merges.concat(d.po.length ? [] : ["A" + poFirst + ":I" + poFirst]) });
 
   /* --- Konten TikTok --- */
   var ctHead = ["Tanggal", "Hari", "Marketing", "Jumlah Konten", "Target Harian", "Status Target", "Link Konten TikTok"];
@@ -3132,6 +3366,7 @@ function buildReportFile(period, dateStr){
     { name: "Per Marketing", xml: sheetMk },
     { name: "Penjualan", xml: sheetSales },
     { name: "Prospek", xml: sheetPr },
+    { name: "Pre Order", xml: sheetPo },
     { name: "Konten TikTok", xml: sheetKonten },
     { name: "Live", xml: sheetLive }
   ];
@@ -3483,6 +3718,11 @@ function renderDash(){
   var totalUnit = series.reduce(function(a, s){ return a + s.unit; }, 0);
   var cur = series[series.length - 1];
 
+  if (dashTab === "preorder"){
+    c.innerHTML = canManage() ? buildPoManage() : buildPoMine();
+    wirePoForm();
+    return;
+  }
   if (dashTab === "pengajuan"){
     c.innerHTML = buildPengajuan();
     return;
@@ -3653,7 +3893,7 @@ function askDelSale(id){
   el("sale-modal").classList.remove("hidden");
   document.body.style.overflow = "hidden";
 }
-function closeSaleModal(){ pendingDelSale = null; el("sale-modal").classList.add("hidden"); el("sale-modal").innerHTML = ""; document.body.style.overflow = ""; }
+function closeSaleModal(){ pendingDelSale = null; pendingDelPO = null; el("sale-modal").classList.add("hidden"); el("sale-modal").innerHTML = ""; document.body.style.overflow = ""; }
 function doDelSale(){
   if (pendingDelSale == null) return;
   var id = pendingDelSale;
@@ -3685,6 +3925,8 @@ document.addEventListener("keydown", function(e){
 document.addEventListener("change", function(e){
   var rd = e.target && e.target.closest ? e.target.closest("#rep-date") : null;
   if (rd){ onRepDate(rd.value); return; }
+  var poSel = e.target && e.target.closest ? e.target.closest(".po-status-sel") : null;
+  if (poSel){ setPOStatus(poSel.getAttribute("data-po-id"), poSel.value); return; }
   var sel = e.target && e.target.closest ? e.target.closest(".sale-status-sel") : null;
   if (!sel) return;
   setSaleStatus(sel.getAttribute("data-sale-id"), sel.value);
@@ -3744,6 +3986,9 @@ document.addEventListener("click", function(e){
     case "katDel": katAskDel(arg); break;
     case "katDelYes": katDoDel(); break;
     case "delSale": askDelSale(arg); break;
+    case "poFilter": poFilter = arg; renderDash(); break;
+    case "delPO": askDelPO(arg); break;
+    case "delPOYes": doDelPO(); break;
     case "approveProp": decideProposal(arg, true, t); break;
     case "rejectProp": decideProposal(arg, false, t); break;
     case "delSaleYes": doDelSale(); break;

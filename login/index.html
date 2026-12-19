@@ -589,6 +589,8 @@
   .del-link{background:none;border:0;color:#d92d20;font-weight:700;cursor:pointer;font-size:13.5px;padding:4px 6px;min-height:0}
   .del-link:hover{text-decoration:underline}
   .dm-label{display:block;font-weight:700;font-size:13px;margin-bottom:6px;color:#333a45}
+  .dm-warn{background:#fbe7e4;border:1px solid #f0c4bf;color:#8c2b23;border-radius:10px;padding:10px 13px;font-size:13.5px;line-height:1.5;margin:0 0 12px}
+  .dm-note{color:#5b6472;font-size:12.5px;line-height:1.55;margin:0 0 14px}
   /* ---------- Download Laporan (owner & supervisor) ---------- */
   .rep-card{background:linear-gradient(135deg,#101216,#1e2129);border:1.5px solid #c9a227;border-radius:16px;padding:20px 22px;margin-bottom:16px;color:#f4f1e8;box-shadow:0 6px 22px rgba(16,18,22,.22)}
   .rep-card h3{font-family:"Archivo",sans-serif;font-size:18px;font-weight:900;color:#ffd23f;display:flex;align-items:center;gap:9px;margin:0 0 5px}
@@ -4084,6 +4086,109 @@ function downloadReport(){
   }
 }
 
+/* ================= TAMBAH KARYAWAN (owner & supervisor) =================
+   Form di tab Data Marketing untuk membuat akun karyawan baru lewat
+   aksi backend addMk. Owner: langsung tersimpan. Supervisor (Eva):
+   backend mengubahnya menjadi pengajuan ke owner (respons pending),
+   frontend menampilkan pesan dari respons. Karyawan bernama Sendi
+   otomatis berperan driver di backend (hanya menu Pembukuan). */
+var dmAddForm = { name:"", wa:"", pin:"", targetUnit:"", targetRp:"" };
+var dmAddBusy = false;
+function dmAddReset(){ dmAddForm = { name:"", wa:"", pin:"", targetUnit:"", targetRp:"" }; }
+function dmNameTaken(name){
+  var n = String(name || "").trim().toLowerCase();
+  if (!n) return false;
+  return (LIVE.mk || []).some(function(m){ return String(m.name || "").trim().toLowerCase() === n; });
+}
+function dmAddWarnText(name){
+  return "Nama <b>" + escHtml(String(name || "").trim()) + "</b> sudah ada di daftar marketing. Gunakan nama lain, atau ubah nomor HP/PIN-nya di daftar di bawah.";
+}
+function buildAddKaryawan(){
+  var f = dmAddForm;
+  var taken = dmNameTaken(f.name);
+  return '<div class="mk-card"><h3>Tambah Karyawan</h3>' +
+    '<p class="mk-sub">' + (isSv()
+      ? "Isi data karyawan baru lalu kirim — penambahan menjadi <b>pengajuan</b> dan akun aktif setelah disetujui owner."
+      : "Buat akun login karyawan baru. Karyawan bisa langsung masuk ke dashboard dengan nama dan PIN yang dibuat di sini.") + "</p>" +
+    '<form id="dm-add-form" novalidate style="margin-top:10px">' +
+    '<div class="dm-warn' + (taken ? "" : " hidden") + '" id="dm-add-warn" role="alert">' + (taken ? dmAddWarnText(f.name) : "") + "</div>" +
+    '<div class="mk-row" style="margin-bottom:12px">' +
+    '<div class="mk-f"><label class="dm-label" for="dm-add-name">Nama Karyawan</label><input class="mk-in" id="dm-add-name" type="text" autocomplete="off" placeholder="mis. Sendi" value="' + escHtml(f.name) + '" /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="dm-add-wa">Nomor WhatsApp</label><input class="mk-in" id="dm-add-wa" type="text" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" value="' + escHtml(f.wa) + '" /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="dm-add-pin">PIN Login (4–6 angka)</label><input class="mk-in" id="dm-add-pin" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="mis. 1234" value="' + escHtml(f.pin) + '" /></div>' +
+    "</div>" +
+    '<div class="mk-row" style="margin-bottom:12px">' +
+    '<div class="mk-f"><label class="dm-label" for="dm-add-tunit">Target Unit / Bulan</label><input class="mk-in" id="dm-add-tunit" type="text" inputmode="numeric" autocomplete="off" placeholder="mis. 3" value="' + escHtml(f.targetUnit) + '" /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="dm-add-trp">Target Omzet / Bulan (Rp)</label><input class="mk-in" id="dm-add-trp" type="text" inputmode="numeric" autocomplete="off" placeholder="mis. 500.000.000" value="' + escHtml(katPriceFmt(String(f.targetRp || "").replace(/\D/g, ""))) + '" /></div>' +
+    "</div>" +
+    '<p class="dm-note">Catatan: karyawan bernama <b>Sendi</b> otomatis berperan sebagai <b>driver</b> — saat login hanya melihat menu Pembukuan (buku Driver, Cat, dan Salon). Untuk driver, target unit dan target omzet boleh dikosongkan.</p>' +
+    '<button type="submit" class="btn btn-gold" id="dm-add-btn" style="width:100%">' + (isSv() ? "Kirim Pengajuan" : "Tambah Karyawan") + "</button>" +
+    "</form></div>";
+}
+function wireDataMarketing(){
+  var form = el("dm-add-form"); if (!form) return;
+  function bind(id, key, clean){
+    var n = el(id); if (!n) return;
+    n.addEventListener("input", function(){
+      if (clean) n.value = clean(n.value);
+      dmAddForm[key] = n.value;
+    });
+  }
+  bind("dm-add-wa", "wa");
+  bind("dm-add-pin", "pin", function(v){ return v.replace(/\D/g, "").slice(0, 6); });
+  bind("dm-add-tunit", "targetUnit", function(v){ return v.replace(/\D/g, ""); });
+  var nameIn = el("dm-add-name");
+  if (nameIn) nameIn.addEventListener("input", function(){
+    dmAddForm.name = nameIn.value;
+    var warn = el("dm-add-warn");
+    if (!warn) return;
+    var taken = dmNameTaken(nameIn.value);
+    warn.classList.toggle("hidden", !taken);
+    warn.innerHTML = taken ? dmAddWarnText(nameIn.value) : "";
+  });
+  var trp = el("dm-add-trp");
+  if (trp) trp.addEventListener("input", function(){
+    var digits = trp.value.replace(/\D/g, "");
+    dmAddForm.targetRp = digits;
+    trp.value = katPriceFmt(digits);
+  });
+  form.addEventListener("submit", function(e){ e.preventDefault(); dmAddSave(); });
+}
+function dmAddSave(){
+  if (dmAddBusy) return;
+  var name = String(dmAddForm.name || "").trim();
+  var wa = String(dmAddForm.wa || "").trim();
+  var pin = String(dmAddForm.pin || "").trim();
+  if (!name){ toast("Isi nama karyawan dulu."); var n1 = el("dm-add-name"); if (n1) n1.focus(); return; }
+  if (dmNameTaken(name)){ toast("Nama " + name + " sudah ada di daftar marketing. Gunakan nama lain."); return; }
+  if (!/^\d{4,6}$/.test(pin)){ toast("PIN login harus 4–6 angka."); var n2 = el("dm-add-pin"); if (n2) n2.focus(); return; }
+  var payload = {
+    name: name, wa: wa, phone: wa, pin: pin,
+    targetUnit: parseInt(String(dmAddForm.targetUnit || "").replace(/\D/g, ""), 10) || 0,
+    targetRp: parseInt(String(dmAddForm.targetRp || "").replace(/\D/g, ""), 10) || 0
+  };
+  var btn = el("dm-add-btn");
+  dmAddBusy = true;
+  var restore = busyBtn(btn, isSv() ? "Mengirim pengajuan…" : "Menyimpan…");
+  api("addMk", payload).then(function(res){
+    var pending = !!(res && res.pending);
+    if (!pending && LIVE && Array.isArray(LIVE.mk)){
+      LIVE.mk.push({ id: (res && res.id) || ("baru-" + Date.now()), name: name, wa: wa, phone: wa, pin: pin, targetUnit: payload.targetUnit, targetRp: payload.targetRp });
+      touchData();
+    }
+    dmAddBusy = false;
+    dmAddReset();
+    renderDashTabs(); renderDash();
+    toast(pending ? ((res && res.msg) || "Pengajuan penambahan karyawan " + name + " dikirim ke owner untuk persetujuan.")
+                  : "Karyawan " + name + " berhasil ditambahkan. Ia bisa login dengan nama dan PIN tersebut.");
+    bgReload();
+  }).catch(function(e){
+    dmAddBusy = false;
+    restore();
+    toast(e.message);
+  });
+}
+
 function buildDataMarketing(){
   var items = LIVE.mk.map(function(m){
     var phone = m.wa || m.phone || "";
@@ -4097,7 +4202,7 @@ function buildDataMarketing(){
       '<button class="btn-blue" type="button" data-act="saveMk" data-arg="' + escHtml(m.id) + '" style="flex:none">Simpan</button>' +
       "</div></div>";
   }).join("");
-  return '<div class="mk-card"><h3>Data Marketing</h3>' +
+  return buildAddKaryawan() + '<div class="mk-card"><h3>Data Marketing</h3>' +
     '<p class="mk-sub">Daftar semua marketing beserta nomor HP dan password login masing-masing. Ubah nomor HP, atau isi PIN baru untuk mereset password login marketing tersebut, lalu tekan Simpan — perubahan tersimpan ke spreadsheet lewat proxy.</p>' +
     (items || '<p class="mk-empty">Belum ada data marketing.</p>') + "</div>";
 }
@@ -4395,6 +4500,7 @@ function renderDash(){
   if (canManage() && (dashTab === "ringkasan" || dashTab === "penjualan" || dashTab === "prospek" || dashTab === "tim" || dashTab === "data")){
     if (dashTab === "data"){
       c.innerHTML = '<div class="mk-dash">' + buildDataMarketing() + "</div>";
+      wireDataMarketing();
       return;
     }
     if (dashTab === "prospek"){

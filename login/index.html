@@ -589,6 +589,26 @@
   .del-link{background:none;border:0;color:#d92d20;font-weight:700;cursor:pointer;font-size:13.5px;padding:4px 6px;min-height:0}
   .del-link:hover{text-decoration:underline}
   .dm-label{display:block;font-weight:700;font-size:13px;margin-bottom:6px;color:#333a45}
+  /* ---------- Download Laporan (owner & supervisor) ---------- */
+  .rep-card{background:linear-gradient(135deg,#101216,#1e2129);border:1.5px solid #c9a227;border-radius:16px;padding:20px 22px;margin-bottom:16px;color:#f4f1e8;box-shadow:0 6px 22px rgba(16,18,22,.22)}
+  .rep-card h3{font-family:"Archivo",sans-serif;font-size:18px;font-weight:900;color:#ffd23f;display:flex;align-items:center;gap:9px;margin:0 0 5px}
+  .rep-sub{color:#d8cfb4;font-size:13.5px;line-height:1.55;margin:0 0 15px;max-width:640px}
+  .rep-seg{display:flex;background:rgba(255,255,255,.07);border:1px solid rgba(238,201,95,.4);border-radius:12px;padding:4px;gap:4px}
+  .rep-seg button{flex:1;border:0;background:transparent;color:#e8e2d0;font-weight:800;padding:10px 8px;border-radius:9px;cursor:pointer;font-size:14.5px;min-height:2.75rem;font-family:inherit}
+  .rep-seg button:hover{color:#ffd23f}
+  .rep-seg button.on{background:#f5c542;color:#171106}
+  .rep-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+  .rep-f{flex:1;min-width:170px}
+  .rep-f label{display:block;font-weight:700;font-size:13px;color:#eec95f;margin-bottom:7px}
+  .rep-date{width:100%;background:#fff;color:#171a21;border:1.5px solid #c9a227;border-radius:10px;padding:10px 13px;font-size:15px;min-height:3rem;color-scheme:light;font-family:inherit}
+  .rep-date:focus{outline:3px solid rgba(245,197,66,.35)}
+  .rep-dl{flex:1;min-width:220px;background:#f5c542;color:#171106;border:0;border-radius:12px;padding:13px 20px;font-weight:900;font-size:16px;cursor:pointer;min-height:3.1rem;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-family:inherit}
+  .rep-dl:hover{background:#ffd23f}
+  .rep-dl:active{transform:scale(.99)}
+  .rep-period{margin:13px 0 0;font-size:13.5px;color:#d8cfb4;line-height:1.55;word-break:break-word}
+  .rep-period b{color:#ffd23f}
+  @media (max-width:640px){.rep-card{padding:16px}.rep-seg button{font-size:13.5px;padding:10px 4px}.rep-dl{min-width:0;width:100%}}
+
   /* ---------- Navigasi kamar di dalam tab Ringkasan ---------- */
   .room-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
   .room-pill{border:1.5px solid #d3dae6;background:#fff;color:#333a45;border-radius:999px;padding:7px 15px;font-weight:800;cursor:pointer;font-size:13.5px;min-height:2.3rem;white-space:nowrap}
@@ -2583,7 +2603,599 @@ function buildOwnerHome(){
     affiliate: affCard
   };
   var owNav = roomNav([["target","Target"],["konten","Konten"],["live","Live"],["affiliate","Affiliate"]], ownerRoom, "oroom");
-  return propBanner + buildRulesCard() + owNav + (owRooms[ownerRoom] || owRooms.target);
+  return propBanner + buildRulesCard() + buildReportCard() + owNav + (owRooms[ownerRoom] || owRooms.target);
+}
+
+/* ================= DOWNLOAD LAPORAN (owner & supervisor) =================
+   File Excel (.xlsx) dibuat langsung di browser dari data dashboard yang
+   sudah termuat (LIVE) — tanpa library eksternal dan tanpa panggilan
+   server tambahan. Format .xlsx pada dasarnya arsip ZIP berisi XML
+   (Office Open XML); di sini ZIP ditulis tanpa kompresi (metode store)
+   lengkap dengan CRC32, jadi hasilnya file Excel asli yang bisa dibuka
+   di Excel, Google Sheets, dan LibreOffice.
+   Isi: Ringkasan, Per Marketing, Penjualan, Prospek, Konten TikTok
+   (termasuk tanda hari yang belum memenuhi target 3 konten), dan Live.
+   Penjualan Reject tampil di rincian tetapi tidak dihitung ke unit dan
+   omzet, sama seperti aturan dashboard. */
+var repPeriod = "hari", repDate = "";
+var DAY_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+function repDateVal(){ return repDate || todayStr(); }
+function isoOf(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+function parseIso(s){
+  var p = String(s || "").slice(0, 10).split("-");
+  if (p.length < 3) return null;
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDateFull(iso){
+  var d = parseIso(iso);
+  if (!d) return iso || "—";
+  return d.getDate() + " " + MONTH_FULL[d.getMonth()] + " " + d.getFullYear();
+}
+function fmtDayFull(iso){
+  var d = parseIso(iso);
+  if (!d) return fmtDateFull(iso);
+  return DAY_ID[d.getDay()] + ", " + fmtDateFull(iso);
+}
+/* Rentang periode dari tanggal terpilih: hari = tanggal itu sendiri,
+   minggu = Senin–Minggu yang memuat tanggal itu, bulan = bulan penuh
+   dari tanggal itu. */
+function repRange(period, dateStr){
+  var d = parseIso(dateStr) || new Date();
+  var start, end, label, file, kind;
+  if (period === "minggu"){
+    var dow = (d.getDay() + 6) % 7;
+    start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow);
+    end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    kind = "Mingguan";
+    label = fmtDayFull(isoOf(start)) + " – " + fmtDayFull(isoOf(end));
+    file = "Laporan-Topmax-Mingguan-" + isoOf(start) + "_sd_" + isoOf(end) + ".xlsx";
+  } else if (period === "bulan"){
+    start = new Date(d.getFullYear(), d.getMonth(), 1);
+    end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    kind = "Bulanan";
+    label = MONTH_FULL[d.getMonth()] + " " + d.getFullYear() + " (" + fmtDateFull(isoOf(start)) + " – " + fmtDateFull(isoOf(end)) + ")";
+    file = "Laporan-Topmax-Bulanan-" + d.getFullYear() + "-" + pad2(d.getMonth() + 1) + ".xlsx";
+  } else {
+    start = end = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    kind = "Harian";
+    label = fmtDayFull(isoOf(start));
+    file = "Laporan-Topmax-" + isoOf(start) + ".xlsx";
+  }
+  return { period: period, kind: kind, start: isoOf(start), end: isoOf(end), label: label, file: file };
+}
+function repDateLabel(){
+  if (repPeriod === "minggu") return "Tanggal dalam minggu yang dipilih (Senin–Minggu)";
+  if (repPeriod === "bulan") return "Tanggal dalam bulan yang dipilih";
+  return "Pilih tanggal";
+}
+function buildReportCard(){
+  var r = repRange(repPeriod, repDateVal());
+  var icoDl = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4.5 19.5h15"/></svg>';
+  var seg = [["hari", "Per Hari"], ["minggu", "Per Minggu"], ["bulan", "Per Bulan"]].map(function(o){
+    return '<button type="button" class="' + (repPeriod === o[0] ? "on" : "") + '" data-act="repPeriod" data-arg="' + o[0] + '" aria-pressed="' + (repPeriod === o[0] ? "true" : "false") + '">' + o[1] + "</button>";
+  }).join("");
+  return '<div class="rep-card"><h3>' + icoDl + ' Download Laporan</h3>' +
+    '<p class="rep-sub">File Excel berisi ringkasan, capaian per marketing, rincian penjualan &amp; prospek, aktivitas konten TikTok, dan laporan live pada periode terpilih.</p>' +
+    '<div class="rep-seg" role="group" aria-label="Pilihan periode laporan">' + seg + "</div>" +
+    '<div class="rep-row"><div class="rep-f"><label for="rep-date" id="rep-date-label">' + repDateLabel() + '</label>' +
+    '<input class="rep-date" id="rep-date" type="date" value="' + repDateVal() + '" /></div>' +
+    '<button type="button" class="rep-dl" data-act="repDownload">' + icoDl + ' Download Laporan Excel</button></div>' +
+    '<p class="rep-period" id="rep-period">Periode terpilih: <b>' + escHtml(r.label) + '</b> &middot; nama file <b>' + escHtml(r.file) + "</b></p></div>";
+}
+function repPreview(){
+  var n = el("rep-period");
+  if (!n) return;
+  var r = repRange(repPeriod, repDateVal());
+  n.innerHTML = "Periode terpilih: <b>" + escHtml(r.label) + "</b> &middot; nama file <b>" + escHtml(r.file) + "</b>";
+}
+function setRepPeriod(p){
+  repPeriod = p;
+  document.querySelectorAll(".rep-seg button").forEach(function(b){
+    var on = b.getAttribute("data-arg") === p;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  var l = el("rep-date-label");
+  if (l) l.textContent = repDateLabel();
+  repPreview();
+}
+function onRepDate(v){
+  if (!v || !parseIso(v)) return;
+  repDate = v;
+  repPreview();
+}
+
+/* ---------- Data laporan untuk satu rentang tanggal ---------- */
+function inRepRange(iso, r){
+  var s = String(iso || "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && s >= r.start && s <= r.end;
+}
+function byDateAsc(a, b){ return String(a.date).localeCompare(String(b.date)); }
+function reportData(r){
+  var sales = (LIVE.sales || []).filter(function(s){ return inRepRange(s.date, r); }).slice().sort(byDateAsc);
+  var counted = countedSales(sales);
+  var pr = (LIVE.pr || []).filter(function(p){ return inRepRange(p.date, r); }).slice().sort(byDateAsc);
+  var logs = (LIVE.logs || []).filter(function(l){ return inRepRange(l.date, r); });
+  var lives = (LIVE.lv || []).filter(function(v){ return inRepRange(v.date, r); }).slice().sort(byDateAsc);
+  var today = todayStr();
+
+  /* Live: sesi dari laporan live, ditambah hari live yang hanya tercatat
+     di log harian (detail sesinya belum diisi) supaya tidak hilang. */
+  var lvKeys = {};
+  lives.forEach(function(v){ lvKeys[v.mid + "|" + String(v.date).slice(0, 10)] = true; });
+  var liveRows = lives.map(function(v){
+    return { date: String(v.date).slice(0, 10), mid: v.mid, start: v.start || "",
+      dur: +v.dur || +v.duration || 0, viewers: +v.viewers || 0, leads: +v.leads || 0,
+      note: v.note || "", detail: true };
+  });
+  logs.forEach(function(l){
+    var ds = String(l.date).slice(0, 10);
+    if (l.live && !lvKeys[l.mid + "|" + ds]){
+      liveRows.push({ date: ds, mid: l.mid, start: "", dur: null, viewers: null, leads: null,
+        note: "Live tercatat di log harian (detail sesi belum diisi)", detail: false });
+    }
+  });
+  liveRows.sort(byDateAsc);
+
+  /* Konten: matriks marketing × hari dalam periode, supaya hari yang
+     belum memenuhi target 3 konten (Daily Rules) ikut tertandai —
+     termasuk hari tanpa log sama sekali. Hari yang belum jatuh tempo
+     (setelah hari ini) tidak dihitung sebagai belum memenuhi. */
+  var logMap = {};
+  logs.forEach(function(l){
+    var k = l.mid + "|" + String(l.date).slice(0, 10);
+    if (!logMap[k]) logMap[k] = { content: 0, links: [] };
+    logMap[k].content += (+l.content || 0);
+    (l.links || []).forEach(function(u){
+      if (u && logMap[k].links.indexOf(u) < 0) logMap[k].links.push(u);
+    });
+  });
+  var days = [];
+  for (var d = parseIso(r.start); d && isoOf(d) <= r.end; d.setDate(d.getDate() + 1)) days.push(isoOf(d));
+  var contentRows = [], memenuhi = 0, belum = 0, jatuhTempo = 0;
+  days.forEach(function(ds){
+    (LIVE.mk || []).forEach(function(m){
+      var lg = logMap[m.id + "|" + ds] || { content: 0, links: [] };
+      var status;
+      if (ds > today) status = "Belum jatuh tempo";
+      else if (lg.content >= 3) status = "Memenuhi target";
+      else status = "Belum memenuhi";
+      if (ds <= today){
+        jatuhTempo++;
+        if (lg.content >= 3) memenuhi++; else belum++;
+      }
+      contentRows.push({ date: ds, mid: m.id, content: lg.content, links: lg.links, status: status });
+    });
+  });
+
+  var perMk = (LIVE.mk || []).map(function(m){
+    var sl = counted.filter(function(s){ return s.mid === m.id; });
+    var rows = contentRows.filter(function(x){ return x.mid === m.id; });
+    return { m: m, unit: sl.length, omzet: sumPrice(sl),
+      prospek: pr.filter(function(p){ return p.mid === m.id; }).length,
+      konten: logs.filter(function(l){ return l.mid === m.id; }).reduce(function(a, l){ return a + (+l.content || 0); }, 0),
+      hariMemenuhi: rows.filter(function(x){ return x.status === "Memenuhi target"; }).length,
+      hariJatuhTempo: rows.filter(function(x){ return x.date <= today; }).length,
+      live: liveRows.filter(function(v){ return v.mid === m.id; }).length,
+      targetRp: +m.targetRp || 500000000, targetUnit: +m.targetUnit || 3 };
+  }).sort(function(a, b){
+    return (b.omzet - a.omzet) || (b.unit - a.unit) || String(a.m.name).localeCompare(String(b.m.name));
+  });
+
+  var kontenTotal = logs.reduce(function(a, l){ return a + (+l.content || 0); }, 0);
+  return { sales: sales, counted: counted, pr: pr, logs: logs, liveRows: liveRows,
+    contentRows: contentRows, perMk: perMk,
+    unit: counted.length, omzet: sumPrice(counted),
+    reject: sales.length - counted.length, kontenTotal: kontenTotal,
+    memenuhi: memenuhi, belum: belum, jatuhTempo: jatuhTempo,
+    durTotal: liveRows.reduce(function(a, v){ return a + (v.dur || 0); }, 0),
+    viewersTotal: liveRows.reduce(function(a, v){ return a + (v.viewers || 0); }, 0),
+    leadsTotal: liveRows.reduce(function(a, v){ return a + (v.leads || 0); }, 0),
+    empty: !sales.length && !pr.length && !kontenTotal && !liveRows.length };
+}
+
+/* ---------- Penulis .xlsx (ZIP store + Office Open XML) ---------- */
+function xmlEsc(s){
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\n/g, "&#10;");
+}
+/* Indeks gaya sel di styles.xml di bawah. */
+var XS = { title: 1, sub: 2, header: 3, money: 4, bold: 5, boldMoney: 6, pct: 7,
+  center: 8, wrap: 9, note: 10, bad: 11, good: 12, text: 13, boldCenter: 14 };
+var XLSX_STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;Rp&quot; #,##0"/></numFmts>' +
+  '<fonts count="7">' +
+  '<font><sz val="11"/><name val="Calibri"/></font>' +
+  '<font><b/><sz val="15"/><color rgb="FF171A21"/><name val="Calibri"/></font>' +
+  '<font><sz val="11"/><color rgb="FF5B6472"/><name val="Calibri"/></font>' +
+  '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+  '<font><b/><sz val="11"/><name val="Calibri"/></font>' +
+  '<font><b/><sz val="11"/><color rgb="FFB3352C"/><name val="Calibri"/></font>' +
+  '<font><b/><sz val="11"/><color rgb="FF1E7D46"/><name val="Calibri"/></font>' +
+  "</fonts>" +
+  '<fills count="7"><fill><patternFill patternType="none"/></fill>' +
+  '<fill><patternFill patternType="gray125"/></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FF171A21"/></patternFill></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFF5C542"/></patternFill></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFFDF0D3"/></patternFill></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFFBE7E4"/></patternFill></fill>' +
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFE2F2E7"/></patternFill></fill></fills>' +
+  '<borders count="2"><border/><border>' +
+  '<left style="thin"><color rgb="FFD9DEE8"/></left><right style="thin"><color rgb="FFD9DEE8"/></right>' +
+  '<top style="thin"><color rgb="FFD9DEE8"/></top><bottom style="thin"><color rgb="FFD9DEE8"/></bottom>' +
+  "</border></borders>" +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="15">' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>' +
+  '<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>' +
+  '<xf numFmtId="164" fontId="4" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>' +
+  '<xf numFmtId="9" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+  '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>' +
+  '<xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  '<xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>' +
+  '<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+  "</cellXfs>" +
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  "</styleSheet>";
+function colName(n){
+  var s = "";
+  n++;
+  while (n > 0){ var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+/* rows: array baris; tiap baris array sel atau {cells:[...], h:tinggi}.
+   Sel: angka, teks, null (kosong), atau {v:nilai, s:indeks gaya}. */
+function xlsxSheet(rows, widths, opts){
+  opts = opts || {};
+  var cols = widths.map(function(w, i){
+    return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+  }).join("");
+  var body = rows.map(function(row, ri){
+    var cells = Array.isArray(row) ? row : (row.cells || []);
+    var h = (!Array.isArray(row) && row.h) ? ' ht="' + row.h + '" customHeight="1"' : "";
+    var out = cells.map(function(c, ci){
+      if (c == null || c === "") return "";
+      var v = (typeof c === "object") ? c.v : c;
+      var s = (typeof c === "object" && c.s) ? ' s="' + c.s + '"' : "";
+      var ref = colName(ci) + (ri + 1);
+      if (typeof v === "number") return '<c r="' + ref + '"' + s + "><v>" + v + "</v></c>";
+      return '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + "</t></is></c>";
+    }).join("");
+    return '<row r="' + (ri + 1) + '"' + h + ">" + out + "</row>";
+  }).join("");
+  var freeze = opts.freeze ? '<pane ySplit="' + opts.freeze + '" topLeftCell="A' + (opts.freeze + 1) + '" activePane="bottomLeft" state="frozen"/>' : "";
+  var filter = opts.filter ? '<autoFilter ref="' + opts.filter + '"/>' : "";
+  var merges = (opts.merges && opts.merges.length)
+    ? '<mergeCells count="' + opts.merges.length + '">' + opts.merges.map(function(m){ return '<mergeCell ref="' + m + '"/>'; }).join("") + "</mergeCells>" : "";
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+    '<sheetViews><sheetView workbookViewId="0">' + freeze + "</sheetView></sheetViews>" +
+    '<sheetFormatPr defaultRowHeight="15"/>' +
+    "<cols>" + cols + "</cols><sheetData>" + body + "</sheetData>" + filter + merges +
+    '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
+    "</worksheet>";
+}
+var CRC_TABLE = null;
+function crc32(bytes){
+  if (!CRC_TABLE){
+    CRC_TABLE = [];
+    for (var n = 0; n < 256; n++){
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      CRC_TABLE[n] = c >>> 0;
+    }
+  }
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function utf8Bytes(str){
+  if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
+  var u = unescape(encodeURIComponent(str));
+  var b = new Uint8Array(u.length);
+  for (var i = 0; i < u.length; i++) b[i] = u.charCodeAt(i);
+  return b;
+}
+function zipStore(files){
+  var now = new Date();
+  var dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+  var dosDate = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  var chunks = [], central = [], offset = 0;
+  files.forEach(function(f){
+    var name = utf8Bytes(f.name), data = f.data, crc = crc32(data);
+    var head = new DataView(new ArrayBuffer(30));
+    head.setUint32(0, 0x04034b50, true);
+    head.setUint16(4, 20, true);
+    head.setUint16(6, 0x0800, true);
+    head.setUint16(8, 0, true);
+    head.setUint16(10, dosTime, true);
+    head.setUint16(12, dosDate, true);
+    head.setUint32(14, crc, true);
+    head.setUint32(18, data.length, true);
+    head.setUint32(22, data.length, true);
+    head.setUint16(26, name.length, true);
+    head.setUint16(28, 0, true);
+    chunks.push(new Uint8Array(head.buffer), name, data);
+    var cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true);
+    cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, 0, true);
+    cen.setUint16(12, dosTime, true);
+    cen.setUint16(14, dosDate, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true);
+    cen.setUint32(24, data.length, true);
+    cen.setUint16(28, name.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), name);
+    offset += 30 + name.length + data.length;
+  });
+  var cdSize = central.reduce(function(a, c){ return a + c.length; }, 0);
+  var end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true);
+  end.setUint32(16, offset, true);
+  var all = chunks.concat(central, [new Uint8Array(end.buffer)]);
+  var total = all.reduce(function(a, c){ return a + c.length; }, 0);
+  var out = new Uint8Array(total), pos = 0;
+  all.forEach(function(c){ out.set(c, pos); pos += c.length; });
+  return out;
+}
+function buildReportFile(period, dateStr){
+  var r = repRange(period, dateStr);
+  var d = reportData(r);
+  var now = new Date();
+  var dibuat = fmtDayFull(todayStr()) + " pukul " + pad2(now.getHours()) + "." + pad2(now.getMinutes());
+
+  function titleRows(title, ncols, extraNote){
+    var rows = [
+      { cells: [{ v: title, s: XS.title }], h: 24 },
+      [{ v: "Periode: " + r.label, s: XS.sub }],
+      [{ v: "Topmax Car Indonesia — laporan internal owner · Dibuat " + dibuat, s: XS.sub }]
+    ];
+    if (extraNote) rows.push([{ v: extraNote, s: XS.sub }]);
+    rows.push([]);
+    return { rows: rows, merges: ["A1:" + colName(ncols - 1) + "1", "A2:" + colName(ncols - 1) + "2", "A3:" + colName(ncols - 1) + "3"]
+      .concat(extraNote ? ["A4:" + colName(ncols - 1) + "4"] : []) };
+  }
+  function headerRow(labels){ return { cells: labels.map(function(x){ return { v: x, s: XS.header }; }), h: 32 }; }
+  function emptyRow(text, ncols){
+    return { cells: [{ v: text, s: XS.note }] };
+  }
+
+  /* --- Ringkasan --- */
+  var sumTitle = titleRows("Laporan " + r.kind + " — Topmax Car Indonesia", 2);
+  var sumRows = sumTitle.rows.concat([
+    headerRow(["Ringkasan", "Jumlah"]),
+    [{ v: "Total unit terjual (di luar Reject)", s: XS.text }, { v: d.unit, s: XS.center }],
+    [{ v: "Total omzet (di luar Reject)", s: XS.text }, { v: d.omzet, s: XS.money }],
+    [{ v: "Transaksi penjualan tercatat", s: XS.text }, { v: d.sales.length, s: XS.center }],
+    [{ v: "Penjualan Reject (tidak dihitung ke unit & omzet)", s: XS.text }, { v: d.reject, s: XS.center }],
+    [{ v: "Prospek baru", s: XS.text }, { v: d.pr.length, s: XS.center }],
+    [{ v: "Konten TikTok tercatat", s: XS.text }, { v: d.kontenTotal, s: XS.center }],
+    [{ v: "Hari-marketing memenuhi target 3 konten", s: XS.text }, { v: d.memenuhi + " dari " + d.jatuhTempo + " hari-marketing", s: XS.center }],
+    [{ v: "Hari-marketing belum memenuhi target 3 konten", s: XS.text }, { v: d.belum, s: d.belum ? XS.bad : XS.center }],
+    [{ v: "Live (sesi)", s: XS.text }, { v: d.liveRows.length, s: XS.center }],
+    [{ v: "Total durasi live tercatat (menit)", s: XS.text }, { v: d.durTotal, s: XS.center }],
+    [{ v: "Total penonton puncak live", s: XS.text }, { v: d.viewersTotal, s: XS.center }],
+    [{ v: "Total leads dari live", s: XS.text }, { v: d.leadsTotal, s: XS.center }],
+    [],
+    [{ v: d.empty ? "Tidak ada data pada periode ini."
+      : "Penjualan berstatus Reject tampil di sheet Penjualan, tetapi tidak dihitung ke unit dan omzet. Target per marketing adalah target bulanan; capaian dihitung dari hasil pada periode laporan ini.", s: XS.note }]
+  ]);
+  var sheetRingkasan = xlsxSheet(sumRows, [52, 30], { merges: sumTitle.merges.concat(["A" + sumRows.length + ":B" + sumRows.length]) });
+
+  /* --- Per Marketing --- */
+  var mkHead = ["Marketing", "Unit Terjual", "Omzet", "Prospek Baru", "Konten TikTok", "Hari Konten ≥3", "Live (sesi)", "Target Omzet / Bulan", "Capaian Omzet", "Target Unit / Bulan", "Capaian Unit"];
+  var mkTitle = titleRows("Capaian per Marketing — " + r.kind, mkHead.length);
+  var mkRows = mkTitle.rows.concat([headerRow(mkHead)]);
+  d.perMk.forEach(function(x){
+    mkRows.push([
+      { v: x.m.name, s: XS.text }, { v: x.unit, s: XS.center }, { v: x.omzet, s: XS.money },
+      { v: x.prospek, s: XS.center }, { v: x.konten, s: XS.center },
+      { v: x.hariMemenuhi + "/" + x.hariJatuhTempo + " hari", s: XS.center },
+      { v: x.live, s: XS.center }, { v: x.targetRp, s: XS.money },
+      { v: x.targetRp ? x.omzet / x.targetRp : 0, s: XS.pct },
+      { v: x.targetUnit, s: XS.center },
+      { v: x.targetUnit ? x.unit / x.targetUnit : 0, s: XS.pct }
+    ]);
+  });
+  if (!d.perMk.length) mkRows.push(emptyRow("Tidak ada data marketing.", mkHead.length));
+  var totTargetRp = d.perMk.reduce(function(a, x){ return a + x.targetRp; }, 0);
+  var totTargetUnit = d.perMk.reduce(function(a, x){ return a + x.targetUnit; }, 0);
+  mkRows.push([
+    { v: "TOTAL TIM", s: XS.bold }, { v: d.unit, s: XS.boldCenter }, { v: d.omzet, s: XS.boldMoney },
+    { v: d.pr.length, s: XS.boldCenter }, { v: d.kontenTotal, s: XS.boldCenter },
+    { v: d.memenuhi + "/" + d.jatuhTempo + " hari", s: XS.boldCenter },
+    { v: d.liveRows.length, s: XS.boldCenter }, { v: totTargetRp, s: XS.boldMoney },
+    { v: totTargetRp ? d.omzet / totTargetRp : 0, s: XS.pct },
+    { v: totTargetUnit, s: XS.boldCenter },
+    { v: totTargetUnit ? d.unit / totTargetUnit : 0, s: XS.pct }
+  ]);
+  mkRows.push([]);
+  mkRows.push([{ v: "Target adalah target bulanan per marketing; capaian dihitung dari hasil pada periode laporan ini.", s: XS.note }]);
+  var sheetMk = xlsxSheet(mkRows, [24, 13, 18, 13, 14, 15, 12, 20, 14, 16, 13],
+    { freeze: mkTitle.rows.length + 1, merges: mkTitle.merges.concat(["A" + mkRows.length + ":" + colName(mkHead.length - 1) + mkRows.length]) });
+
+  /* --- Penjualan --- */
+  var saleHead = ["No", "Tanggal", "Marketing", "Mobil", "Harga", "Pembayaran", "Status"];
+  var saleTitle = titleRows("Rincian Penjualan — " + r.kind, saleHead.length);
+  var saleRows = saleTitle.rows.concat([headerRow(saleHead)]);
+  var saleFirst = saleRows.length + 1;
+  d.sales.forEach(function(s, i){
+    var st = saleStatus(s);
+    saleRows.push([
+      { v: i + 1, s: XS.center }, { v: fmtDateFull(String(s.date).slice(0, 10)), s: XS.text },
+      { v: mkName(s.mid), s: XS.text }, { v: s.car || "—", s: XS.text },
+      { v: +s.price || 0, s: XS.money }, { v: salePay(s), s: XS.center },
+      { v: st, s: st === "Reject" ? XS.bad : (st === "Lunas" || st === "ACC" ? XS.good : XS.center) }
+    ]);
+  });
+  if (!d.sales.length) saleRows.push(emptyRow("Tidak ada penjualan pada periode ini.", saleHead.length));
+  var saleTotalRow = saleRows.length + 1;
+  saleRows.push([
+    { v: "TOTAL OMZET (di luar Reject)", s: XS.bold }, { v: "", s: XS.bold }, { v: "", s: XS.bold }, { v: "", s: XS.bold },
+    { v: d.omzet, s: XS.boldMoney }, { v: "", s: XS.bold }, { v: "", s: XS.bold }
+  ]);
+  var sheetSales = xlsxSheet(saleRows, [6, 21, 20, 34, 18, 14, 16],
+    { freeze: saleTitle.rows.length + 1,
+      filter: d.sales.length ? "A" + (saleFirst - 1) + ":G" + (saleFirst + d.sales.length - 1) : "",
+      merges: saleTitle.merges.concat(["A" + saleTotalRow + ":D" + saleTotalRow],
+        d.sales.length ? [] : ["A" + saleFirst + ":G" + saleFirst]) });
+
+  /* --- Prospek --- */
+  var prHead = ["No", "Tanggal", "Marketing", "Nama Prospek", "No. WA", "Mobil Diminati", "Status", "Sumber", "Catatan"];
+  var prTitle = titleRows("Rincian Prospek — " + r.kind, prHead.length);
+  var prRows = prTitle.rows.concat([headerRow(prHead)]);
+  var prFirst = prRows.length + 1;
+  d.pr.forEach(function(p, i){
+    prRows.push([
+      { v: i + 1, s: XS.center },
+      { v: p.date ? fmtDateFull(String(p.date).slice(0, 10)) : "—", s: XS.text },
+      { v: mkName(p.mid), s: XS.text }, { v: p.name || "—", s: XS.text },
+      { v: prospectPhoneDisplay(p.phone), s: XS.text },
+      { v: p.car || "—", s: XS.text }, { v: p.status || "—", s: XS.center },
+      { v: p.source || (p.aff ? "Affiliate" : "Manual"), s: XS.center },
+      { v: p.note || "—", s: XS.wrap }
+    ]);
+  });
+  if (!d.pr.length) prRows.push(emptyRow("Tidak ada prospek baru pada periode ini.", prHead.length));
+  var sheetPr = xlsxSheet(prRows, [6, 21, 20, 26, 18, 28, 14, 14, 34],
+    { freeze: prTitle.rows.length + 1,
+      filter: d.pr.length ? "A" + (prFirst - 1) + ":I" + (prFirst + d.pr.length - 1) : "",
+      merges: prTitle.merges.concat(d.pr.length ? [] : ["A" + prFirst + ":I" + prFirst]) });
+
+  /* --- Konten TikTok --- */
+  var ctHead = ["Tanggal", "Hari", "Marketing", "Jumlah Konten", "Target Harian", "Status Target", "Link Konten TikTok"];
+  var ctTitle = titleRows("Aktivitas Konten TikTok — " + r.kind, ctHead.length,
+    "Daily Rules: target 3 link TikTok per hari sebelum 21.00 WIB. Baris merah = hari yang belum memenuhi target; hari setelah hari ini ditandai Belum jatuh tempo.");
+  var ctRows = ctTitle.rows.concat([headerRow(ctHead)]);
+  var ctFirst = ctRows.length + 1;
+  d.contentRows.forEach(function(x){
+    var pd = parseIso(x.date);
+    ctRows.push([
+      { v: fmtDateFull(x.date), s: XS.text },
+      { v: pd ? DAY_ID[pd.getDay()] : "—", s: XS.center },
+      { v: mkName(x.mid), s: XS.text },
+      { v: x.content, s: XS.center }, { v: 3, s: XS.center },
+      { v: x.status, s: x.status === "Memenuhi target" ? XS.good : (x.status === "Belum memenuhi" ? XS.bad : XS.center) },
+      { v: x.links.length ? x.links.join("\n") : "—", s: XS.wrap }
+    ]);
+  });
+  if (!d.contentRows.length) ctRows.push(emptyRow("Tidak ada data marketing pada periode ini.", ctHead.length));
+  var sheetKonten = xlsxSheet(ctRows, [21, 12, 22, 15, 14, 20, 66],
+    { freeze: ctTitle.rows.length + 1,
+      filter: d.contentRows.length ? "A" + (ctFirst - 1) + ":G" + (ctFirst + d.contentRows.length - 1) : "",
+      merges: ctTitle.merges.concat(d.contentRows.length ? [] : ["A" + ctFirst + ":G" + ctFirst]) });
+
+  /* --- Live --- */
+  var lvHead = ["Tanggal", "Marketing", "Jam Mulai", "Durasi (menit)", "Penonton Puncak", "Leads", "Catatan"];
+  var lvTitle = titleRows("Rincian Live — " + r.kind, lvHead.length);
+  var lvRows = lvTitle.rows.concat([headerRow(lvHead)]);
+  var lvFirst = lvRows.length + 1;
+  d.liveRows.forEach(function(v){
+    var jam = v.start && /^\d{1,2}:\d{2}/.test(String(v.start)) ? String(v.start).slice(0, 5) : "—";
+    lvRows.push([
+      { v: fmtDateFull(v.date), s: XS.text }, { v: mkName(v.mid), s: XS.text },
+      { v: jam, s: XS.center },
+      { v: v.dur == null ? "—" : v.dur, s: XS.center },
+      { v: v.viewers == null ? "—" : v.viewers, s: XS.center },
+      { v: v.leads == null ? "—" : v.leads, s: XS.center },
+      { v: v.note || "—", s: XS.wrap }
+    ]);
+  });
+  if (!d.liveRows.length) lvRows.push(emptyRow("Tidak ada laporan live pada periode ini.", lvHead.length));
+  var lvTotalRow = lvRows.length + 1;
+  lvRows.push([
+    { v: "TOTAL (" + d.liveRows.length + " sesi)", s: XS.bold }, { v: "", s: XS.bold }, { v: "", s: XS.bold },
+    { v: d.durTotal, s: XS.boldCenter }, { v: d.viewersTotal, s: XS.boldCenter },
+    { v: d.leadsTotal, s: XS.boldCenter }, { v: "", s: XS.bold }
+  ]);
+  var sheetLive = xlsxSheet(lvRows, [21, 22, 13, 16, 18, 11, 54],
+    { freeze: lvTitle.rows.length + 1,
+      filter: d.liveRows.length ? "A" + (lvFirst - 1) + ":G" + (lvFirst + d.liveRows.length - 1) : "",
+      merges: lvTitle.merges.concat(["A" + lvTotalRow + ":C" + lvTotalRow],
+        d.liveRows.length ? [] : ["A" + lvFirst + ":G" + lvFirst]) });
+
+  var sheets = [
+    { name: "Ringkasan", xml: sheetRingkasan },
+    { name: "Per Marketing", xml: sheetMk },
+    { name: "Penjualan", xml: sheetSales },
+    { name: "Prospek", xml: sheetPr },
+    { name: "Konten TikTok", xml: sheetKonten },
+    { name: "Live", xml: sheetLive }
+  ];
+  var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    sheets.map(function(s, i){
+      return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+    }).join("") +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+  var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  var workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+    sheets.map(function(s, i){
+      return '<sheet name="' + xmlEsc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
+    }).join("") + "</sheets></workbook>";
+  var workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    sheets.map(function(s, i){
+      return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>';
+    }).join("") +
+    '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  var files = [
+    { name: "[Content_Types].xml", data: utf8Bytes(contentTypes) },
+    { name: "_rels/.rels", data: utf8Bytes(rootRels) },
+    { name: "xl/workbook.xml", data: utf8Bytes(workbook) },
+    { name: "xl/_rels/workbook.xml.rels", data: utf8Bytes(workbookRels) },
+    { name: "xl/styles.xml", data: utf8Bytes(XLSX_STYLES_XML) }
+  ].concat(sheets.map(function(s, i){
+    return { name: "xl/worksheets/sheet" + (i + 1) + ".xml", data: utf8Bytes(s.xml) };
+  }));
+  return { file: r.file, bytes: zipStore(files), range: r, data: d, empty: d.empty };
+}
+function downloadReport(){
+  if (!canManage()){ toast("Download laporan hanya untuk owner dan supervisor."); return; }
+  if (!LIVE){ toast("Data belum dimuat. Silakan keluar lalu masuk kembali."); return; }
+  var inp = el("rep-date");
+  if (inp && inp.value && parseIso(inp.value)) repDate = inp.value;
+  try {
+    var out = buildReportFile(repPeriod, repDateVal());
+    var blob = new Blob([out.bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = out.file;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    toast(out.empty
+      ? "Laporan diunduh: " + out.file + " (periode ini belum ada data)."
+      : "Laporan diunduh: " + out.file);
+  } catch (e) {
+    toast("Gagal membuat laporan: " + e.message);
+  }
 }
 
 function buildDataMarketing(){
@@ -3075,9 +3687,16 @@ document.addEventListener("keydown", function(e){
 /* Dropdown status penjualan (owner & supervisor): perubahan langsung
    disimpan lewat setSaleStatus, tanpa pengajuan. */
 document.addEventListener("change", function(e){
+  var rd = e.target && e.target.closest ? e.target.closest("#rep-date") : null;
+  if (rd){ onRepDate(rd.value); return; }
   var sel = e.target && e.target.closest ? e.target.closest(".sale-status-sel") : null;
   if (!sel) return;
   setSaleStatus(sel.getAttribute("data-sale-id"), sel.value);
+});
+/* Pratinjau periode laporan ikut berubah saat tanggal dipilih. */
+document.addEventListener("input", function(e){
+  var rd = e.target && e.target.closest ? e.target.closest("#rep-date") : null;
+  if (rd) onRepDate(rd.value);
 });
 
 /* ================= CLICK DISPATCHER =================
@@ -3106,6 +3725,8 @@ document.addEventListener("click", function(e){
     case "testiNext": testiNav(1); break;
     case "tab": setDashTab(arg); break;
     case "oroom": setOwnerRoom(arg); break;
+    case "repPeriod": setRepPeriod(arg); break;
+    case "repDownload": downloadReport(); break;
     case "mroom": setMkRoom(arg); break;
     case "cycle": cycleStatus(arg); break;
     case "delPr": delProspect(arg); break;

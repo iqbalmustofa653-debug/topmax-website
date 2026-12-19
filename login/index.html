@@ -646,8 +646,10 @@
   .po-item:last-child{border-bottom:0}
   .po-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15.5px}
   .po-meta{font-size:13.5px;color:var(--ink-2);margin-top:3px;line-height:1.5;word-break:break-word}
-  /* ---------- Pembukuan (Marketing, Driver, Cat, Salon) ---------- */
-  .buku-saldo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}
+  /* ---------- Pembukuan (Marketing, Driver, Cat, Salon, Showroom) ---------- */
+  .buku-saldo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+  .buku-saldo-total{background:linear-gradient(135deg,#2a2108,#101216 60%);border-color:#f5c542}
+  .buku-saldo-total .bs-book{color:#ffd23f}
   .buku-saldo{text-align:left;background:linear-gradient(135deg,#101216,#1e2129);border:1.5px solid rgba(201,162,39,.55);border-radius:16px;padding:16px 18px;color:#f4f1e8;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:2px;min-height:0}
   .buku-saldo:hover{border-color:#f5c542}
   .buku-saldo.on{border-color:#f5c542;box-shadow:0 0 0 2px rgba(245,197,66,.45)}
@@ -670,8 +672,33 @@
   .buku-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .buku-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
   .room-pill.buku-chip.on{background:var(--dark);color:#ffd23f;border-color:var(--dark)}
-  @media (max-width:1024px){.buku-saldo-grid{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:640px){.buku-saldo-grid{gap:10px}.buku-saldo{padding:13px 14px}.bs-io{font-size:12.5px}}
+  /* Grafik pembukuan: batang masuk vs keluar + kurva S saldo kumulatif,
+     emas di atas hitam sesuai tema dashboard. SVG murni, tanpa library. */
+  .bk-chart{background:linear-gradient(135deg,#101216,#1e2129);border:1.5px solid rgba(201,162,39,.55);border-radius:16px;padding:20px 22px;margin:0 0 20px;color:#f4f1e8}
+  .bk-chart h3{font-family:"Archivo",sans-serif;font-size:18px;font-weight:900;color:#ffd23f;margin:0 0 5px}
+  .bk-chart .bk-sub{color:#d8cfb4;font-size:13.5px;line-height:1.55;margin:0 0 14px}
+  .bk-chart .room-pill{background:rgba(255,255,255,.06);border-color:rgba(238,201,95,.4);color:#e8e2d0}
+  .bk-chart .room-pill:hover{border-color:#f5c542;color:#ffd23f}
+  .bk-chart .room-pill.buku-chip.on{background:#f5c542;color:#171106;border-color:#f5c542}
+  .bk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 0 16px}
+  .bk-stat{background:rgba(255,255,255,.05);border:1px solid rgba(238,201,95,.28);border-radius:12px;padding:12px 14px;min-width:0}
+  .bk-stat .lbl{display:block;font-size:11.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#c9bfa0;margin-bottom:3px}
+  .bk-stat .val{font-family:"Archivo",sans-serif;font-size:clamp(16px,2vw,21px);font-weight:900;color:#fff;word-break:break-word}
+  .bk-stat .val.in{color:#7ee2a8}.bk-stat .val.out{color:#ff9d94}.bk-stat .val.gold{color:#ffd23f}.bk-stat .val.neg{color:#ff9d94}
+  .bk-graphs{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .bk-graph h4{font-size:15px;font-weight:900;color:#f4f1e8;margin:0 0 2px}
+  .bk-graph .bk-g-sub{font-size:12.5px;color:#c9bfa0;margin:0 0 8px;line-height:1.5}
+  .bk-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:800;color:#e8e2d0;margin:0 0 6px}
+  .bk-legend i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+  .bk-legend .lg-in{background:#2fbf71}.bk-legend .lg-out{background:#e5534b}.bk-legend .lg-gold{background:#f5c542;border-radius:999px;height:5px;vertical-align:3px}
+  .bk-svg{display:block;width:100%;height:auto}
+  .bk-svg text{font-family:inherit}
+  .bk-empty{color:#d8cfb4;font-size:13.5px;line-height:1.55;margin:8px 0 0}
+  @media (max-width:1024px){.buku-saldo-grid{grid-template-columns:repeat(2,1fr)}.bk-graphs{grid-template-columns:1fr}}
+  @media (max-width:640px){.buku-saldo-grid{gap:10px}.buku-saldo{padding:13px 14px}.bs-io{font-size:12.5px}
+    .bk-chart{padding:16px}.bk-stats{grid-template-columns:1fr;gap:9px}
+    /* Teks SVG diperbesar dalam satuan viewBox supaya tetap terbaca di HP */
+    .bk-svg .bk-lbl{font-size:19px}.bk-svg .bk-val{font-size:17px}}
 
   /* ================= Responsif: tablet & HP =================
      Semua aturan layout mobile hanya berlaku di <=1024px.
@@ -1293,10 +1320,10 @@
 <script>
 /* ================= DATA ================= */
 var CARS = [
-  { id:1, name:"APV 1.5 GL", year:2016, price:110000000, cat:["MPV"], img:"../assets/apv-800.webp", imgBig:"../assets/apv-1200.webp", imgset:"../assets/apv-400.webp 400w, ../assets/apv-800.webp 800w, ../assets/apv-1200.webp 1200w", km:"-", trans:"Manual", fuel:"-", color:"Silver", engine:"1.500 cc", seat:"-", status:"Ready", desc:"Minivan keluarga Suzuki APV 1.5 GL transmisi manual, warna Silver. Harga masih bisa nego — hubungi tim marketing untuk info lengkap, cek unit, dan test drive di showroom Kediri." },
-  { id:2, name:"Grand Max D 1.3 AC", year:2018, price:115000000, cat:["MPV"], img:"../assets/grandmax-800.webp", imgBig:"../assets/grandmax-1200.webp", imgset:"../assets/grandmax-400.webp 400w, ../assets/grandmax-800.webp 800w, ../assets/grandmax-1200.webp 1200w", km:"-", trans:"Manual", fuel:"-", color:"Hitam", engine:"1.300 cc", seat:"-", status:"Ready", desc:"Daihatsu Grand Max D 1.3 AC transmisi manual, warna Hitam — praktis untuk keluarga maupun usaha. Harga masih bisa nego — hubungi tim marketing untuk info lengkap dan cek unit di showroom Kediri." },
-  { id:3, name:"BMW F30", year:2017, price:370000000, cat:["Premium"], img:"../assets/bmw-f30-800.webp", imgBig:"../assets/bmw-f30-1200.webp", imgset:"../assets/bmw-f30-400.webp 400w, ../assets/bmw-f30-800.webp 800w, ../assets/bmw-f30-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Hijau Tua", engine:"-", seat:"-", status:"Ready", desc:"Sedan premium BMW F30 transmisi otomatis, warna Hijau Tua. Harga masih bisa nego — hubungi tim marketing untuk info lengkap, cek unit, dan test drive di showroom Kediri." },
-  { id:4, name:"Luxio X 1.5", year:2017, price:155000000, cat:["MPV"], img:"../assets/luxio-800.webp", imgBig:"../assets/luxio-1200.webp", imgset:"../assets/luxio-400.webp 400w, ../assets/luxio-800.webp 800w, ../assets/luxio-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Putih", engine:"1.500 cc", seat:"-", status:"Ready", desc:"Daihatsu Luxio X 1.5 transmisi otomatis, warna Putih — kabin lega untuk keluarga. Harga masih bisa nego — hubungi tim marketing untuk info lengkap dan cek unit di showroom Kediri." }
+  { id:1, name:"APV 1.5 GL", year:2016, price:110000000, cat:["MPV"], img:"assets/apv-800.webp", imgBig:"assets/apv-1200.webp", imgset:"assets/apv-400.webp 400w, assets/apv-800.webp 800w, assets/apv-1200.webp 1200w", km:"-", trans:"Manual", fuel:"-", color:"Silver", engine:"1.500 cc", seat:"-", status:"Ready", desc:"Minivan keluarga Suzuki APV 1.5 GL transmisi manual, warna Silver. Harga masih bisa nego — hubungi tim marketing untuk info lengkap, cek unit, dan test drive di showroom Kediri." },
+  { id:2, name:"Grand Max D 1.3 AC", year:2018, price:115000000, cat:["MPV"], img:"assets/grandmax-800.webp", imgBig:"assets/grandmax-1200.webp", imgset:"assets/grandmax-400.webp 400w, assets/grandmax-800.webp 800w, assets/grandmax-1200.webp 1200w", km:"-", trans:"Manual", fuel:"-", color:"Hitam", engine:"1.300 cc", seat:"-", status:"Ready", desc:"Daihatsu Grand Max D 1.3 AC transmisi manual, warna Hitam — praktis untuk keluarga maupun usaha. Harga masih bisa nego — hubungi tim marketing untuk info lengkap dan cek unit di showroom Kediri." },
+  { id:3, name:"BMW F30", year:2017, price:370000000, cat:["Premium"], img:"assets/bmw-f30-800.webp", imgBig:"assets/bmw-f30-1200.webp", imgset:"assets/bmw-f30-400.webp 400w, assets/bmw-f30-800.webp 800w, assets/bmw-f30-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Hijau Tua", engine:"-", seat:"-", status:"Ready", desc:"Sedan premium BMW F30 transmisi otomatis, warna Hijau Tua. Harga masih bisa nego — hubungi tim marketing untuk info lengkap, cek unit, dan test drive di showroom Kediri." },
+  { id:4, name:"Luxio X 1.5", year:2017, price:155000000, cat:["MPV"], img:"assets/luxio-800.webp", imgBig:"assets/luxio-1200.webp", imgset:"assets/luxio-400.webp 400w, assets/luxio-800.webp 800w, assets/luxio-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Putih", engine:"1.500 cc", seat:"-", status:"Ready", desc:"Daihatsu Luxio X 1.5 transmisi otomatis, warna Putih — kabin lega untuk keluarga. Harga masih bisa nego — hubungi tim marketing untuk info lengkap dan cek unit di showroom Kediri." }
 ];
 var CAR_PAGE = { 1:"apv-2016", 2:"grand-max-2018", 3:"bmw-f30-2017", 4:"luxio-2017" };
 /* Slug halaman detail per unit: backend belum mengirim slug, jadi dipetakan
@@ -1406,8 +1433,8 @@ var PUB_CARS = null;
 function normPhoto(u){
   u = String(u || "").trim();
   if (!u) return "";
-  if (u.indexOf("../../assets/") === 0) u = u.slice(3);
-  if (u.indexOf("../assets/") === 0) return ASSET_BASE + u;
+  if (u.indexOf("../assets/") === 0) u = u.slice(3);
+  if (u.indexOf("assets/") === 0) return ASSET_BASE + u;
   return u;
 }
 function staticCars(){
@@ -1432,7 +1459,7 @@ function carImg(c){
   var style = c.img ? "" : ' style="object-fit:contain;background:#0d0e11;padding:18px"';
   return '<img width="800" height="500" src="' + escHtml(src) + '"' +
     (c.imgset ? ' srcset="' + escHtml(c.imgset) + '" sizes="(max-width: 640px) calc(50vw - 21px), (max-width: 1024px) calc(33.333vw - 23px), 273px"' : "") +
-    ' alt="Foto ' + escHtml(c.name) + '" loading="lazy" decoding="async" data-fallback="' + ASSET_BASE + '../assets/logo.webp"' + style + " />";
+    ' alt="Foto ' + escHtml(c.name) + '" loading="lazy" decoding="async" data-fallback="' + ASSET_BASE + 'assets/logo.webp"' + style + " />";
 }
 function carMatchesFilter(c){
   if (curFilter === "all") return true;
@@ -1546,7 +1573,7 @@ el("navlinks").addEventListener("click", function(e){ if (e.target.tagName === "
 
 /* ================= PUBLIC: LIGHTBOX TESTIMONI ================= */
 var TESTI = [];
-for (var ti = 1; ti <= 27; ti++){ TESTI.push("../assets/t" + (ti < 10 ? "0" + ti : ti) + ".webp"); }
+for (var ti = 1; ti <= 27; ti++){ TESTI.push("assets/t" + (ti < 10 ? "0" + ti : ti) + ".webp"); }
 var lbIdx = 0;
 function openTesti(i){ lbIdx = i || 0; renderLb(); el("lb-modal").classList.remove("hidden"); document.body.style.overflow = "hidden"; }
 function renderLb(){
@@ -1707,7 +1734,7 @@ function doRegister(){
 function logout(){
   CRED = null; LIVE = null; ME = null;
   el("login-pin").value = "";
-  showView("login");
+  showView("public");
   toast("Anda sudah keluar dari dashboard.");
 }
 
@@ -1962,10 +1989,17 @@ function buildPoManage(){
 }
 
 /* ================= PEMBUKUAN =================
-   Empat buku keuangan showroom: Marketing, Driver, Cat, Salon.
+   Lima buku keuangan showroom: Marketing, Driver, Cat, Salon, Showroom.
    Sendi (peran driver) mencatat buku Driver/Cat/Salon dan hanya melihat
    tiga buku itu — tidak bisa mengubah/menghapus. Buku Marketing diinput
    lewat Eva (supervisor) saja; marketing biasa tidak melihat menu ini.
+   Buku Showroom (beli/jual unit) HANYA owner & Eva karena harga beli
+   unit sensitif. Mobil closing masuk OTOMATIS ke buku Showroom sebagai
+   pemasukan "Jual Unit": barisnya diturunkan dari data penjualan yang
+   sudah termuat (status ACC/Lunas saja; Proses Kredit/Reject tidak),
+   tanpa input ulang dan tanpa perubahan backend. Baris otomatis tidak
+   bisa diubah/dihapus dari pembukuan — mengikuti data penjualan, jadi
+   bila status penjualan berubah barisnya ikut berubah/hilang.
    Pengeluaran di atas Rp1.000.000 wajib ACC owner: status awalnya
    "Menunggu ACC" dan belum mengurangi saldo sampai disetujui owner.
    Hanya transaksi berstatus Tercatat/Disetujui yang dihitung ke saldo;
@@ -1973,7 +2007,7 @@ function buildPoManage(){
    terverifikasi; koreksi/hapus oleh Eva menjadi pengajuan ke owner,
    owner langsung. Data dari load().buku; backend lama yang belum
    mengirim field itu membuat daftar tampil kosong, bukan error. */
-var BUKU_BOOKS = ["Marketing", "Driver", "Cat", "Salon"];
+var BUKU_BOOKS = ["Marketing", "Driver", "Cat", "Salon", "Showroom"];
 var BUKU_CATS = {
   "Marketing": {
     "Keluar": ["Iklan", "Operasional", "Komisi", "Transport", "Konsumsi", "Lain-lain"],
@@ -1990,11 +2024,16 @@ var BUKU_CATS = {
   "Salon": {
     "Keluar": ["Chemical & Bahan", "Peralatan", "Upah", "Listrik & Air", "Lain-lain"],
     "Masuk": ["Dana dari Owner", "Jasa Salon", "Lain-lain"]
+  },
+  "Showroom": {
+    "Keluar": ["Beli Unit", "DP Beli Unit", "Perbaikan Unit", "Pajak & Balik Nama", "Lain-lain"],
+    "Masuk": ["Jual Unit", "DP Penjualan", "Lain-lain"]
   }
 };
 var BUKU_ACC_LIMIT = 1000000;
 var BUKU_STATUSES = ["Menunggu ACC", "Tercatat", "Disetujui", "Ditolak"];
 var bukuBook = "Semua", bukuStatusF = "Semua", bukuMonth = null; /* null = bulan ini, "" = semua bulan */
+var bukuChartBook = "Semua"; /* pilihan grafik & kurva S: "Semua" atau satu buku */
 var bukuEditId = null, bukuBusy = false, bukuProofB64 = null, bukuProofPrev = "";
 var pendingDelBuku = null, pendingTolakBuku = null;
 function bukuBlank(){ return { book: "", type: "Keluar", category: "", amount: "", desc: "", method: "Tunai", date: "", proof: "" }; }
@@ -2017,9 +2056,31 @@ function bukuFormInit(){
   if (!bukuForm.date) bukuForm.date = todayStr();
   if (bukuForm.method !== "Tunai" && bukuForm.method !== "Transfer") bukuForm.method = "Tunai";
 }
+/* Baris otomatis buku Showroom dari penjualan closing (ACC/Lunas).
+   Hanya untuk owner & Eva — driver/marketing tidak pernah melihatnya.
+   Status pembukuannya "Tercatat" supaya ikut dihitung ke saldo, grafik,
+   kurva S, dan laporan; tanda auto:true membedakannya dari input manual
+   (tidak bisa diedit/dihapus, tidak ditandai tanpa bukti). */
+function bukuAutoSales(){
+  if (!canManage()) return [];
+  return ((LIVE && Array.isArray(LIVE.sales)) ? LIVE.sales : [])
+    .filter(function(s){ var st = saleStatus(s); return st === "ACC" || st === "Lunas"; })
+    .map(function(s, i){
+      return {
+        id: "auto-" + (s.id || ("idx" + i)), auto: true,
+        date: String(s.date || "").slice(0, 10), book: "Showroom", type: "Masuk",
+        category: "Jual Unit", amount: Math.abs(+s.price || 0),
+        desc: s.car || "—", method: salePay(s),
+        byName: mkName(s.mid), saleStatus: saleStatus(s),
+        proof: "", status: "Tercatat", verifiedBy: "", created: ""
+      };
+    });
+}
 function bukuList(){
   var acc = bukuBooks();
-  return ((LIVE && Array.isArray(LIVE.buku)) ? LIVE.buku : []).filter(function(b){ return acc.indexOf(b.book) >= 0; });
+  var manual = ((LIVE && Array.isArray(LIVE.buku)) ? LIVE.buku : [])
+    .filter(function(b){ return acc.indexOf(b.book) >= 0; });
+  return manual.concat(bukuAutoSales());
 }
 function bukuStatusOf(b){ return (b && b.status) || "Tercatat"; }
 function bukuCounted(b){ var s = bukuStatusOf(b); return s === "Tercatat" || s === "Disetujui"; }
@@ -2042,8 +2103,8 @@ function bukuTotals(book, ym){
       if (bukuCounted(b)){
         if (b.type === "Masuk") masuk += amt; else keluar += amt;
       }
-      if (!b.proof && bukuStatusOf(b) !== "Ditolak") noProof++;
-      if (!b.verifiedBy && bukuCounted(b)) unverif++;
+      if (!b.auto && !b.proof && bukuStatusOf(b) !== "Ditolak") noProof++;
+      if (!b.auto && !b.verifiedBy && bukuCounted(b)) unverif++;
     }
   });
   return { saldo: saldo, masuk: masuk, keluar: keluar, wait: wait, waitAmt: waitAmt, noProof: noProof, unverif: unverif };
@@ -2073,8 +2134,11 @@ function bukuOpts(list, cur){
 function bukuSaldoCards(){
   var ym = bukuMonthVal();
   var periodLbl = ym ? monthLabel(ym) : "semua bulan";
-  return '<div class="buku-saldo-grid">' + bukuBooks().map(function(book){
+  var tot = { saldo: 0, masuk: 0, keluar: 0, wait: 0, noProof: 0 };
+  var cards = bukuBooks().map(function(book){
     var t = bukuTotals(book, ym);
+    tot.saldo += t.saldo; tot.masuk += t.masuk; tot.keluar += t.keluar;
+    tot.wait += t.wait; tot.noProof += t.noProof;
     var on = bukuBook === book;
     return '<button type="button" class="buku-saldo' + (on ? " on" : "") + '" data-act="bukuBook" data-arg="' + escHtml(book) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
       '<span class="bs-book">Buku ' + escHtml(book) + "</span>" +
@@ -2083,7 +2147,162 @@ function bukuSaldoCards(){
       '<span class="bs-io"><span class="in">Masuk ' + rp(t.masuk) + '</span><span class="out">Keluar ' + rp(t.keluar) + "</span></span>" +
       '<span class="bs-sub">' + escHtml(periodLbl) + (t.wait ? " &middot; <b>" + t.wait + " menunggu ACC</b>" : "") +
       (t.noProof ? " &middot; " + t.noProof + " tanpa bukti" : "") + "</span></button>";
-  }).join("") + "</div>";
+  }).join("");
+  /* Kartu total: owner/Eva = gabungan 5 buku (posisi uang showroom),
+     driver = gabungan 3 bukunya. Klik untuk melihat semua buku. */
+  var totalOn = bukuBook === "Semua";
+  var totalCard = '<button type="button" class="buku-saldo buku-saldo-total' + (totalOn ? " on" : "") + '" data-act="bukuBook" data-arg="Semua" aria-pressed="' + (totalOn ? "true" : "false") + '">' +
+    '<span class="bs-book">Total Saldo Semua Buku</span>' +
+    '<span class="bs-saldo' + (tot.saldo < 0 ? " neg" : "") + '">' + (tot.saldo < 0 ? "−" : "") + rp(Math.abs(tot.saldo)) + "</span>" +
+    '<span class="bs-sub">Saldo berjalan gabungan</span>' +
+    '<span class="bs-io"><span class="in">Masuk ' + rp(tot.masuk) + '</span><span class="out">Keluar ' + rp(tot.keluar) + "</span></span>" +
+    '<span class="bs-sub">' + escHtml(periodLbl) + (tot.wait ? " &middot; <b>" + tot.wait + " menunggu ACC</b>" : "") +
+    (tot.noProof ? " &middot; " + tot.noProof + " tanpa bukti" : "") + "</span></button>";
+  return '<div class="buku-saldo-grid">' + cards + totalCard + "</div>";
+}
+/* ---------- Grafik batang & kurva S (6 bulan terakhir) ----------
+   Hanya transaksi Tercatat/Disetujui + baris otomatis penjualan yang
+   dihitung; Menunggu ACC/Ditolak tidak. Kurva S = saldo kumulatif
+   berjalan sampai akhir tiap bulan (termasuk transaksi sebelum jendela
+   6 bulan), jadi titik terakhirnya sama dengan saldo berjalan buku. */
+function bukuRpCompact(n){
+  var neg = n < 0, a = Math.abs(n), s;
+  if (a >= 1000000000) s = (a / 1000000000).toFixed(2).replace(/\.?0+$/, "").replace(".", ",") + " M";
+  else if (a >= 1000000) s = Math.round(a / 1000000) + " jt";
+  else if (a >= 1000) s = Math.round(a / 1000) + " rb";
+  else s = String(Math.round(a));
+  return (neg ? "−" : "") + s;
+}
+function bukuChartData(){
+  var acc = bukuBooks();
+  if (bukuChartBook !== "Semua" && acc.indexOf(bukuChartBook) < 0) bukuChartBook = "Semua";
+  var months = [];
+  for (var i = 5; i >= 0; i--) months.push(ymOf(i));
+  var rows = months.map(function(ym){ return { ym: ym, masuk: 0, keluar: 0, saldo: 0 }; });
+  var counted = bukuList().filter(function(b){
+    return bukuCounted(b) && (bukuChartBook === "Semua" || b.book === bukuChartBook);
+  });
+  counted.forEach(function(b){
+    var ym = String(b.date || "").slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+    var amt = bukuAmt(b), signed = b.type === "Masuk" ? amt : -amt;
+    rows.forEach(function(r){
+      if (ym === r.ym){ if (b.type === "Masuk") r.masuk += amt; else r.keluar += amt; }
+      if (ym <= r.ym) r.saldo += signed;
+    });
+  });
+  return rows;
+}
+function bukuBarSvg(rows){
+  var W = 600, H = 300, padL = 14, padR = 14, padT = 34, padB = 40;
+  var plotW = W - padL - padR, plotH = H - padT - padB, base = padT + plotH;
+  var max = 0;
+  rows.forEach(function(r){ max = Math.max(max, r.masuk, r.keluar); });
+  var groupW = plotW / rows.length, barW = Math.min(34, groupW * 0.32);
+  var s = '<svg class="bk-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Grafik batang pemasukan dan pengeluaran per bulan, 6 bulan terakhir">';
+  [0.25, 0.5, 0.75, 1].forEach(function(f){
+    var y = base - plotH * f;
+    s += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="rgba(255,255,255,.09)" stroke-width="1"/>';
+  });
+  rows.forEach(function(r, i){
+    var cx = padL + groupW * i + groupW / 2;
+    [["masuk", "#2fbf71", cx - barW - 3], ["keluar", "#e5534b", cx + 3]].forEach(function(cfg){
+      var v = r[cfg[0]];
+      var h = max > 0 ? Math.max(v > 0 ? 3 : 0, plotH * v / max) : 0;
+      if (h > 0) s += '<rect x="' + cfg[2].toFixed(1) + '" y="' + (base - h).toFixed(1) + '" width="' + barW.toFixed(1) +
+        '" height="' + h.toFixed(1) + '" rx="4" fill="' + cfg[1] + '"><title>' +
+        (cfg[0] === "masuk" ? "Masuk" : "Keluar") + " " + monthLabel(r.ym) + ": " + rp(v) + "</title></rect>";
+      if (v > 0) s += '<text class="bk-val" x="' + (cfg[2] + barW / 2).toFixed(1) + '" y="' + (base - h - 7).toFixed(1) +
+        '" text-anchor="middle" font-size="12.5" font-weight="800" fill="' + (cfg[0] === "masuk" ? "#7ee2a8" : "#ff9d94") + '">' +
+        bukuRpCompact(v) + "</text>";
+    });
+    var p = r.ym.split("-");
+    s += '<text class="bk-lbl" x="' + cx.toFixed(1) + '" y="' + (base + 24) + '" text-anchor="middle" font-size="13.5" font-weight="700" fill="#d8cfb4">' +
+      (MONTH_ID[parseInt(p[1], 10) - 1] || p[1]) + " ’" + p[0].slice(2) + "</text>";
+  });
+  s += '<line x1="' + padL + '" y1="' + base + '" x2="' + (W - padR) + '" y2="' + base + '" stroke="rgba(238,201,95,.5)" stroke-width="1.5"/></svg>';
+  return s;
+}
+function bukuCurveSvg(rows){
+  var W = 600, H = 300, padL = 34, padR = 34, padT = 36, padB = 40;
+  var plotW = W - padL - padR, plotH = H - padT - padB;
+  var vals = rows.map(function(r){ return r.saldo; });
+  var min = Math.min.apply(null, [0].concat(vals)), max = Math.max.apply(null, [0].concat(vals));
+  if (max === min){ max += 1; min -= 1; }
+  var pad = (max - min) * 0.12; max += pad; min -= pad;
+  function X(i){ return padL + plotW * i / (rows.length - 1); }
+  function Y(v){ return padT + plotH * (max - v) / (max - min); }
+  var s = '<svg class="bk-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Kurva S saldo kumulatif per bulan, 6 bulan terakhir">';
+  [0.25, 0.5, 0.75, 1].forEach(function(f){
+    var y = padT + plotH * f;
+    s += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="rgba(255,255,255,.09)" stroke-width="1"/>';
+  });
+  var y0 = Y(0);
+  if (y0 > padT && y0 < padT + plotH)
+    s += '<line x1="' + padL + '" y1="' + y0.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y0.toFixed(1) +
+      '" stroke="rgba(255,255,255,.35)" stroke-width="1" stroke-dasharray="5 5"/>';
+  var pts = rows.map(function(r, i){ return [X(i), Y(r.saldo)]; });
+  var line = "M" + pts[0][0].toFixed(1) + " " + pts[0][1].toFixed(1);
+  for (var i = 1; i < pts.length; i++){
+    var mx = ((pts[i - 1][0] + pts[i][0]) / 2).toFixed(1);
+    line += " C" + mx + " " + pts[i - 1][1].toFixed(1) + " " + mx + " " + pts[i][1].toFixed(1) +
+      " " + pts[i][0].toFixed(1) + " " + pts[i][1].toFixed(1);
+  }
+  var areaBase = Math.min(Math.max(y0, padT), padT + plotH);
+  s += '<path d="' + line + " L" + pts[pts.length - 1][0].toFixed(1) + " " + areaBase.toFixed(1) +
+    " L" + pts[0][0].toFixed(1) + " " + areaBase.toFixed(1) + ' Z" fill="rgba(245,197,66,.13)"/>';
+  s += '<path d="' + line + '" fill="none" stroke="#f5c542" stroke-width="3.5" stroke-linecap="round"/>';
+  rows.forEach(function(r, i){
+    var x = pts[i][0], y = pts[i][1];
+    var anchor = i === 0 ? "start" : (i === rows.length - 1 ? "end" : "middle");
+    var lx = i === 0 ? x - 6 : (i === rows.length - 1 ? x + 6 : x);
+    var ly = y - 14 < padT - 8 ? y + 24 : y - 14;
+    s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="5.5" fill="#f5c542" stroke="#101216" stroke-width="2"><title>Saldo akhir ' +
+      monthLabel(r.ym) + ": " + (r.saldo < 0 ? "−" : "") + rp(Math.abs(r.saldo)) + "</title></circle>";
+    s += '<text class="bk-val" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + anchor +
+      '" font-size="12.5" font-weight="800" fill="#ffd23f">' + bukuRpCompact(r.saldo) + "</text>";
+    var p = r.ym.split("-");
+    s += '<text class="bk-lbl" x="' + x.toFixed(1) + '" y="' + (padT + plotH + 24) + '" text-anchor="middle" font-size="13.5" font-weight="700" fill="#d8cfb4">' +
+      (MONTH_ID[parseInt(p[1], 10) - 1] || p[1]) + " ’" + p[0].slice(2) + "</text>";
+  });
+  s += "</svg>";
+  return s;
+}
+function bukuChartPanel(){
+  var acc = bukuBooks();
+  var rows = bukuChartData();
+  var totIn = rows.reduce(function(a, r){ return a + r.masuk; }, 0);
+  var totOut = rows.reduce(function(a, r){ return a + r.keluar; }, 0);
+  var saldoAkhir = rows.length ? rows[rows.length - 1].saldo : 0;
+  var scopeLbl = bukuChartBook === "Semua" ? "Semua Buku" : "Buku " + bukuChartBook;
+  var chips = ["Semua"].concat(acc).map(function(book){
+    return '<button type="button" class="room-pill buku-chip' + (bukuChartBook === book ? " on" : "") +
+      '" data-act="bukuChartBook" data-arg="' + escHtml(book) + '" aria-pressed="' + (bukuChartBook === book ? "true" : "false") + '">' +
+      (book === "Semua" ? "Semua Buku" : escHtml(book)) + "</button>";
+  }).join("");
+  var empty = totIn === 0 && totOut === 0 && saldoAkhir === 0;
+  return '<div class="bk-chart"><h3>Grafik &amp; Kurva S Pembukuan</h3>' +
+    '<p class="bk-sub">6 bulan terakhir &middot; ' + escHtml(scopeLbl) +
+    ". Hanya transaksi Tercatat/Disetujui" + (canManage() ? " dan penjualan closing otomatis" : "") +
+    " yang dihitung; yang Menunggu ACC/Ditolak tidak.</p>" +
+    '<div class="room-nav" role="tablist">' + chips + "</div>" +
+    '<div class="bk-stats">' +
+    '<div class="bk-stat"><span class="lbl">Total Masuk · 6 Bulan</span><span class="val in">' + rp(totIn) + "</span></div>" +
+    '<div class="bk-stat"><span class="lbl">Total Keluar · 6 Bulan</span><span class="val out">' + rp(totOut) + "</span></div>" +
+    '<div class="bk-stat"><span class="lbl">Saldo Akhir Periode</span><span class="val ' + (saldoAkhir < 0 ? "neg" : "gold") + '">' +
+    (saldoAkhir < 0 ? "−" : "") + rp(Math.abs(saldoAkhir)) + "</span></div></div>" +
+    '<div class="bk-graphs">' +
+    '<div class="bk-graph"><h4>Masuk vs Keluar per Bulan</h4>' +
+    '<p class="bk-g-sub">Pemasukan dan pengeluaran tiap bulan (Rp).</p>' +
+    '<div class="bk-legend"><span><i class="lg-in"></i>Masuk</span><span><i class="lg-out"></i>Keluar</span></div>' +
+    bukuBarSvg(rows) + "</div>" +
+    '<div class="bk-graph"><h4>Kurva S — Saldo Kumulatif</h4>' +
+    '<p class="bk-g-sub">Saldo berjalan di akhir tiap bulan; naik berarti uang bertambah.</p>' +
+    '<div class="bk-legend"><span><i class="lg-gold"></i>Saldo kumulatif</span></div>' +
+    bukuCurveSvg(rows) + "</div></div>" +
+    (empty ? '<p class="bk-empty">Belum ada transaksi tercatat pada 6 bulan terakhir untuk ' + escHtml(scopeLbl) +
+      ". Grafik akan terisi otomatis begitu transaksi dicatat" + (canManage() ? " atau mobil closing berstatus ACC/Lunas" : "") + ".</p>" : "") +
+    "</div>";
 }
 function bukuFormPanel(){
   bukuFormInit();
@@ -2093,8 +2312,8 @@ function bukuFormPanel(){
   var note = isDriver()
     ? "Anda mencatat keuangan buku <b>Driver, Cat, dan Salon</b>. Transaksi yang sudah masuk tidak bisa diubah atau dihapus — bila ada koreksi, hubungi Eva atau owner. Catat di hari yang sama dan lampirkan foto bukti (nota/bukti transfer)."
     : (isSv()
-      ? "Anda menginput semua buku, termasuk <b>buku Marketing</b> (marketing tidak input sendiri). Koreksi dan penghapusan transaksi dikirim sebagai pengajuan ke owner."
-      : "Pengeluaran di atas <b>Rp1.000.000</b> wajib ACC Anda dulu sebelum mengurangi saldo buku. Transaksi tanpa foto bukti ditandai kuning.");
+      ? "Anda menginput semua buku, termasuk <b>buku Marketing</b> (marketing tidak input sendiri) dan <b>buku Showroom</b> (beli unit, DP, perbaikan, pajak &amp; balik nama). Mobil closing berstatus ACC/Lunas <b>otomatis masuk</b> sebagai Jual Unit — jangan diinput ulang; DP penjualan dicatat manual di sini. Koreksi dan penghapusan transaksi dikirim sebagai pengajuan ke owner."
+      : "Pengeluaran di atas <b>Rp1.000.000</b> wajib ACC Anda dulu sebelum mengurangi saldo buku. Transaksi tanpa foto bukti ditandai kuning. <b>Buku Showroom</b> hanya terlihat oleh Anda dan Eva; mobil closing berstatus ACC/Lunas <b>otomatis masuk</b> sebagai Jual Unit — jangan diinput ulang, cukup catat beli unit dan DP penjualan di sini.");
   return '<div class="panel" id="buku-form-panel"><h3>' + (editing ? "Ubah Transaksi" : "Catat Transaksi") + "</h3>" +
     '<p class="p-sub">' + note + "</p>" +
     '<form id="buku-form">' +
@@ -2107,7 +2326,10 @@ function bukuFormPanel(){
     '<div class="field"><label for="bk-cat">Kategori</label><select id="bk-cat">' + bukuOpts(bukuCatsFor(bukuForm.book, bukuForm.type), bukuForm.category) + "</select></div>" +
     '<div class="field"><label for="bk-method">Metode</label><select id="bk-method">' + bukuOpts(["Tunai", "Transfer"], bukuForm.method) + "</select></div>" +
     '<div class="field"><label for="bk-amount">Nominal (Rp)</label><input type="text" id="bk-amount" inputmode="numeric" required placeholder="mis. 250.000" value="' + escHtml(katPriceFmt(String(bukuForm.amount || "").replace(/\D/g, ""))) + '" /></div>' +
-    '<div class="field"><label for="bk-desc">Keterangan' + (bukuForm.category === "Lain-lain" ? " (wajib)" : "") + '</label><input type="text" id="bk-desc" placeholder="mis. BBM Avanza antar unit ke pembeli" value="' + escHtml(bukuForm.desc) + '" /></div>' +
+    '<div class="field"><label for="bk-desc">Keterangan' + (bukuForm.category === "Lain-lain" ? " (wajib)" : "") + '</label><input type="text" id="bk-desc" placeholder="' +
+    (bukuForm.book === "Showroom"
+      ? (bukuForm.type === "Masuk" ? "mis. DP penjualan Brio 2019 dari pembeli" : "mis. Beli Avanza 2019 dari pemilik langsung")
+      : "mis. BBM Avanza antar unit ke pembeli") + '" value="' + escHtml(bukuForm.desc) + '" /></div>' +
     "</div>" +
     '<div class="sv-note' + (needAcc ? "" : " hidden") + '" id="bk-acc-warn" style="margin:0 0 16px">Pengeluaran di atas <b>Rp1.000.000</b> wajib <b>ACC owner</b> dulu. Transaksi akan berstatus <b>Menunggu ACC</b> dan belum mengurangi saldo sampai disetujui owner.</div>' +
     '<div class="field"><label for="bk-proof">Foto Bukti (nota / bukti transfer)</label><input type="file" id="bk-proof" accept="image/*" />' +
@@ -2123,6 +2345,17 @@ function bukuItemHtml(b){
   var amt = bukuAmt(b);
   var masuk = b.type === "Masuk";
   var st = bukuStatusOf(b);
+  if (b.auto){
+    /* Baris otomatis penjualan closing: tidak bisa diubah/dihapus dari
+       pembukuan, mengikuti status penjualan di tab Penjualan. */
+    return '<div class="buku-item">' +
+      '<div class="buku-item-head"><b>' + escHtml(b.category || "Jual Unit") + '</b>' +
+      '<span class="buku-amt in">+' + rp(amt) + "</span></div>" +
+      '<div class="buku-badges"><span class="pill pill-blue">Otomatis</span>' + statusPill(b.saleStatus || "Lunas") + "</div>" +
+      '<div class="po-meta"><b>' + escHtml(b.desc || "—") + "</b> &middot; Marketing: " + escHtml(b.byName || "—") + "</div>" +
+      '<div class="po-meta">' + [b.date ? fmtDate(b.date) : "—", "Buku Showroom", b.method || "Cash",
+        "otomatis dari data penjualan — tidak bisa diubah dari pembukuan"].join(" &middot; ") + "</div></div>";
+  }
   var acts = [];
   if (b.proof) acts.push('<button class="btn btn-ghost btn-sm" type="button" data-act="bukuBukti" data-arg="' + escHtml(b.id) + '">Lihat Bukti</button>');
   if (isOwner() && st === "Menunggu ACC" && b.id){
@@ -2176,7 +2409,7 @@ function buildPembukuan(){
   var wait = bukuWaitList();
   var waitAmt = wait.reduce(function(a, b){ return a + bukuAmt(b); }, 0);
   var noProof = all.filter(function(b){
-    return !b.proof && bukuStatusOf(b) !== "Ditolak" && (!ym || String(b.date || "").indexOf(ym) === 0);
+    return !b.auto && !b.proof && bukuStatusOf(b) !== "Ditolak" && (!ym || String(b.date || "").indexOf(ym) === 0);
   }).length;
   var banner = "";
   if (isOwner() && wait.length){
@@ -2190,7 +2423,8 @@ function buildPembukuan(){
   var listPanel = '<div class="panel"><h3>Transaksi ' + (bukuBook === "Semua" ? "Semua Buku" : "Buku " + escHtml(bukuBook)) + "</h3>" +
     '<p class="p-sub">' + list.length + " transaksi tampil" + (ym ? " pada " + monthLabel(ym) : "") +
     (noProof ? " &middot; <b>" + noProof + " tanpa bukti</b> pada periode ini" : "") +
-    ". Hanya transaksi Tercatat/Disetujui yang dihitung ke saldo.</p>" +
+    ". Hanya transaksi Tercatat/Disetujui yang dihitung ke saldo" +
+    (canManage() ? "; penjualan closing ACC/Lunas tampil otomatis di buku Showroom bertanda <b>Otomatis</b>" : "") + ".</p>" +
     '<div class="room-nav" role="tablist">' + chips + "</div>" +
     '<div class="form-grid">' +
     '<div class="field"><label for="bk-f-status">Status</label><select id="bk-f-status">' +
@@ -2200,7 +2434,7 @@ function buildPembukuan(){
     (list.length ? list.map(bukuItemHtml).join("")
       : '<p style="color:var(--ink-2)">' + (all.length ? "Tidak ada transaksi yang cocok dengan filter ini." : "Belum ada transaksi tercatat. Catat transaksi pertama lewat formulir di samping.") + "</p>") +
     "</div>";
-  return '<div style="height:20px"></div>' + banner + backendNote + bukuSaldoCards() +
+  return '<div style="height:20px"></div>' + banner + backendNote + bukuSaldoCards() + bukuChartPanel() +
     '<div class="two-col">' + bukuFormPanel() + listPanel + "</div>";
 }
 function wirePembukuan(){
@@ -2359,7 +2593,7 @@ function bukuSave(){
 }
 function bukuEdit(id){
   var b = bukuList().filter(function(x){ return String(x.id) === String(id); })[0];
-  if (!b || !canManage()) return;
+  if (!b || b.auto || !canManage()) return;
   bukuEditId = b.id;
   bukuProofB64 = null;
   bukuProofPrev = b.proof || "";
@@ -2374,7 +2608,7 @@ function bukuEdit(id){
   if (p) p.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function bukuAskDel(id){
-  var b = bukuList().filter(function(x){ return String(x.id) === String(id); })[0]; if (!b) return;
+  var b = bukuList().filter(function(x){ return String(x.id) === String(id); })[0]; if (!b || b.auto) return;
   if (!canManage()){ toast("Menu hapus transaksi hanya untuk owner dan supervisor."); return; }
   pendingDelBuku = b.id;
   el("sale-modal").innerHTML =
@@ -2408,7 +2642,7 @@ function bukuDoDel(){
   }).catch(function(e){ pendingDelBuku = null; closeSaleModal(); toast(e.message); });
 }
 function bukuAcc(id, decision){
-  var b = bukuList().filter(function(x){ return String(x.id) === String(id); })[0]; if (!b) return;
+  var b = bukuList().filter(function(x){ return String(x.id) === String(id); })[0]; if (!b || b.auto) return;
   if (!isOwner()){ toast("ACC pengeluaran hanya bisa dilakukan owner."); return; }
   var prev = bukuStatusOf(b);
   b.status = decision; touchData(); renderDashTabs(); renderDash();
@@ -2423,7 +2657,7 @@ function bukuAcc(id, decision){
   });
 }
 function bukuAskTolak(id){
-  var b = bukuList().filter(function(x){ return String(x.id) === String(id); })[0]; if (!b) return;
+  var b = bukuList().filter(function(x){ return String(x.id) === String(id); })[0]; if (!b || b.auto) return;
   if (!isOwner()){ toast("ACC pengeluaran hanya bisa dilakukan owner."); return; }
   pendingTolakBuku = b.id;
   el("sale-modal").innerHTML =
@@ -2440,7 +2674,7 @@ function bukuAskTolak(id){
   document.body.style.overflow = "hidden";
 }
 function bukuVerif(id){
-  var b = bukuList().filter(function(x){ return String(x.id) === String(id); })[0]; if (!b) return;
+  var b = bukuList().filter(function(x){ return String(x.id) === String(id); })[0]; if (!b || b.auto) return;
   if (!canManage()){ toast("Verifikasi hanya untuk owner dan supervisor."); return; }
   var prev = b.verifiedBy || "";
   b.verifiedBy = ME ? ME.name : "Owner";
@@ -3432,7 +3666,7 @@ function buildReportCard(){
     return '<button type="button" class="' + (repPeriod === o[0] ? "on" : "") + '" data-act="repPeriod" data-arg="' + o[0] + '" aria-pressed="' + (repPeriod === o[0] ? "true" : "false") + '">' + o[1] + "</button>";
   }).join("");
   return '<div class="rep-card"><h3>' + icoDl + ' Download Laporan</h3>' +
-    '<p class="rep-sub">File Excel berisi ringkasan, capaian per marketing, rincian penjualan, prospek &amp; pre order, pembukuan 4 buku (Marketing, Driver, Cat, Salon), aktivitas konten TikTok, dan laporan live pada periode terpilih.</p>' +
+    '<p class="rep-sub">File Excel berisi ringkasan, capaian per marketing, rincian penjualan, prospek &amp; pre order, pembukuan 5 buku (Marketing, Driver, Cat, Salon, Showroom — termasuk penjualan closing otomatis), aktivitas konten TikTok, dan laporan live pada periode terpilih.</p>' +
     '<div class="rep-seg" role="group" aria-label="Pilihan periode laporan">' + seg + "</div>" +
     '<div class="rep-row"><div class="rep-f"><label for="rep-date" id="rep-date-label">' + repDateLabel() + '</label>' +
     '<input class="rep-date" id="rep-date" type="date" value="' + repDateVal() + '" /></div>' +
@@ -3564,13 +3798,13 @@ function reportData(r){
       if (bukuCounted(b)){
         if (b.type === "Masuk") masuk += bukuAmt(b); else keluar += bukuAmt(b);
       }
-      if (!b.proof && bukuStatusOf(b) !== "Ditolak") noProof++;
+      if (!b.auto && !b.proof && bukuStatusOf(b) !== "Ditolak") noProof++;
     });
     return { book: book, saldo: saldo, masuk: masuk, keluar: keluar, wait: wait, waitAmt: waitAmt, noProof: noProof };
   });
   var bukuWaitAll = bukuAll.filter(function(b){ return bukuStatusOf(b) === "Menunggu ACC"; })
     .slice().sort(byDateAsc);
-  var bukuNoProof = buku.filter(function(b){ return !b.proof && bukuStatusOf(b) !== "Ditolak"; });
+  var bukuNoProof = buku.filter(function(b){ return !b.auto && !b.proof && bukuStatusOf(b) !== "Ditolak"; });
   return { sales: sales, counted: counted, pr: pr, po: po, logs: logs, liveRows: liveRows,
     buku: buku, bukuSummary: bukuSummary, bukuWaitAll: bukuWaitAll, bukuNoProof: bukuNoProof,
     contentRows: contentRows, perMk: perMk,
@@ -3778,7 +4012,7 @@ function buildReportFile(period, dateStr){
     [{ v: "Prospek baru", s: XS.text }, { v: d.pr.length, s: XS.center }],
     [{ v: "Pre order masuk (mobil dicari customer, stok belum ada)", s: XS.text }, { v: d.po.length, s: XS.center }],
     [{ v: "Pre order masih berstatus Baru (menunggu diproses)", s: XS.text }, { v: d.po.filter(function(p){ return poStatus(p) === "Baru"; }).length, s: XS.center }],
-    [{ v: "Transaksi pembukuan pada periode ini (4 buku)", s: XS.text }, { v: d.buku.length, s: XS.center }],
+    [{ v: "Transaksi pembukuan pada periode ini (5 buku, termasuk penjualan closing otomatis)", s: XS.text }, { v: d.buku.length, s: XS.center }],
     [{ v: "Pengeluaran pembukuan menunggu ACC owner (belum mengurangi saldo)", s: XS.text },
      { v: d.bukuWaitAll.length + " transaksi · " + rp(d.bukuWaitAll.reduce(function(a, b){ return a + bukuAmt(b); }, 0)),
        s: d.bukuWaitAll.length ? XS.warn : XS.center }],
@@ -3906,7 +4140,7 @@ function buildReportFile(period, dateStr){
   /* --- Pembukuan --- */
   var bkHead = ["No", "Tanggal", "Buku", "Jenis", "Kategori", "Nominal", "Metode", "Keterangan", "Dicatat Oleh", "Status", "Terverifikasi", "Bukti"];
   var bkTitle = titleRows("Pembukuan — " + r.kind, bkHead.length,
-    "Empat buku: Marketing, Driver, Cat, Salon. Pengeluaran di atas Rp1.000.000 wajib ACC owner; yang Menunggu ACC/Ditolak tidak mengurangi saldo. Saldo berjalan dihitung semua waktu dari transaksi Tercatat/Disetujui.");
+    "Lima buku: Marketing, Driver, Cat, Salon, Showroom. Penjualan closing berstatus ACC/Lunas masuk otomatis ke buku Showroom sebagai Jual Unit (ditandai Otomatis, tidak diinput ulang). Pengeluaran di atas Rp1.000.000 wajib ACC owner; yang Menunggu ACC/Ditolak tidak mengurangi saldo. Saldo berjalan dihitung semua waktu dari transaksi Tercatat/Disetujui dan baris otomatis.");
   var bkRows = bkTitle.rows.concat([]);
   var bkSumHead = ["Buku", "Saldo Berjalan", "Masuk (Periode Ini)", "Keluar (Periode Ini)", "Menunggu ACC", "Nilai Menunggu ACC", "Tanpa Bukti (Periode Ini)"];
   bkRows.push(headerRow(bkSumHead.concat(["", "", "", "", ""])));
@@ -3918,12 +4152,38 @@ function buildReportFile(period, dateStr){
       { v: x.noProof, s: x.noProof ? XS.warn : XS.center }
     ]);
   });
+  bkRows.push([
+    { v: "TOTAL SEMUA BUKU", s: XS.bold },
+    { v: d.bukuSummary.reduce(function(a, x){ return a + x.saldo; }, 0), s: XS.boldMoney },
+    { v: d.bukuSummary.reduce(function(a, x){ return a + x.masuk; }, 0), s: XS.boldMoney },
+    { v: d.bukuSummary.reduce(function(a, x){ return a + x.keluar; }, 0), s: XS.boldMoney },
+    { v: d.bukuSummary.reduce(function(a, x){ return a + x.wait; }, 0), s: XS.boldCenter },
+    { v: d.bukuSummary.reduce(function(a, x){ return a + x.waitAmt; }, 0), s: XS.boldMoney },
+    { v: d.bukuSummary.reduce(function(a, x){ return a + x.noProof; }, 0), s: XS.boldCenter }
+  ]);
   bkRows.push([]);
   bkRows.push([{ v: "Rincian transaksi pada periode ini, per buku:", s: XS.bold }]);
   bkRows.push(headerRow(bkHead));
   var bkFirst = bkRows.length + 1;
   function bukuRow(b, i){
     var st = bukuStatusOf(b);
+    if (b.auto){
+      /* Penjualan closing otomatis: ditandai Otomatis di status & bukti. */
+      return [
+        { v: i + 1, s: XS.center },
+        { v: b.date ? fmtDateFull(String(b.date).slice(0, 10)) : "—", s: XS.text },
+        { v: "Showroom", s: XS.center },
+        { v: "Masuk", s: XS.good },
+        { v: "Jual Unit", s: XS.wrap },
+        { v: bukuAmt(b), s: XS.money },
+        { v: b.method || "Cash", s: XS.center },
+        { v: (b.desc || "—") + " · Marketing: " + (b.byName || "—"), s: XS.wrap },
+        { v: "Otomatis (data penjualan)", s: XS.wrap },
+        { v: "Otomatis · " + (b.saleStatus || "Lunas"), s: XS.good },
+        { v: "—", s: XS.center },
+        { v: "Otomatis dari data penjualan", s: XS.wrap }
+      ];
+    }
     return [
       { v: i + 1, s: XS.center },
       { v: b.date ? fmtDateFull(String(b.date).slice(0, 10)) : "—", s: XS.text },
@@ -4264,7 +4524,7 @@ function buildKatalog(){
     rows = list.map(function(c){
       var thumb = normPhoto(c.photoUrl) || (ASSET_BASE + "assets/logo.webp");
       return '<div class="kat-row">' +
-        '<img class="kat-thumb" src="' + escHtml(thumb) + '" alt="Foto ' + escHtml(c.name) + '" loading="lazy" data-fallback="' + ASSET_BASE + '../assets/logo.webp" />' +
+        '<img class="kat-thumb" src="' + escHtml(thumb) + '" alt="Foto ' + escHtml(c.name) + '" loading="lazy" data-fallback="' + ASSET_BASE + 'assets/logo.webp" />' +
         '<div class="kat-info"><b>' + escHtml(c.name) + (c.year ? " " + escHtml(c.year) : "") + "</b> " + statusPill(c.status) +
         '<div class="kat-meta">' + escHtml(c.trans || "-") + " &middot; " + escHtml(c.color || "-") + " &middot; " + escHtml(kmLabel(c.km)) + "</div>" +
         '<div class="kat-price">' + rp(+c.price || 0) + ' <span class="nego-tag">NEGO</span></div>' +
@@ -4296,7 +4556,7 @@ function buildKatalog(){
     '<div class="field"><label for="kat-status">Status</label><select id="kat-status">' + opts(statusOpts, katForm.status) + "</select></div>" +
     '<div class="field"><label for="kat-photo">Foto Mobil</label><input type="file" id="kat-photo" accept="image/*" />' +
     '<div class="hint" id="kat-photo-info">' + (editing && katForm.photo && !katPhotoB64 ? "Foto saat ini tetap dipakai bila tidak memilih foto baru. " : "") + "Foto otomatis dikompres (maks lebar 1200px) sebelum diupload.</div>" +
-    '<img class="kat-photo-prev' + (katPhotoPrev ? "" : " hidden") + '" id="kat-photo-prev" src="' + escHtml(katPhotoPrev) + '" alt="Pratinjau foto mobil" data-fallback="' + ASSET_BASE + '../assets/logo.webp" /></div>' +
+    '<img class="kat-photo-prev' + (katPhotoPrev ? "" : " hidden") + '" id="kat-photo-prev" src="' + escHtml(katPhotoPrev) + '" alt="Pratinjau foto mobil" data-fallback="' + ASSET_BASE + 'assets/logo.webp" /></div>' +
     "</div>" +
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="btn btn-gold" id="kat-btn">' + (isSv() ? "Kirim Pengajuan" : (editing ? "Simpan Perubahan" : "Simpan Mobil")) + "</button>" +
     (editing ? '<button type="button" class="btn btn-ghost" data-act="katCancel">Batal Ubah</button>' : "") +
@@ -4754,6 +5014,7 @@ document.addEventListener("click", function(e){
     case "delSale": askDelSale(arg); break;
     case "poFilter": poFilter = arg; renderDash(); break;
     case "bukuBook": bukuBook = (bukuBook === arg ? "Semua" : arg); renderDash(); break;
+    case "bukuChartBook": bukuChartBook = arg; renderDash(); break;
     case "bukuType": bukuForm.type = arg; bukuForm.category = bukuCatsFor(bukuForm.book, arg)[0]; renderDash(); break;
     case "bukuFilterWait": bukuStatusF = "Menunggu ACC"; bukuBook = "Semua"; bukuMonth = ""; setDashTab("pembukuan"); break;
     case "bukuEdit": bukuEdit(arg); break;

@@ -1,0 +1,23 @@
+name: Update website
+on:
+  push:
+    paths:
+      - '.github/workflows/update-index.yml'
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Unzip update
+        run: |
+          unzip -o topmax-update.zip
+          rm topmax-update.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Pembukuan buku Showroom + grafik kurva S"
+          git push origin main

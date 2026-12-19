@@ -694,6 +694,28 @@
   .bk-svg{display:block;width:100%;height:auto}
   .bk-svg text{font-family:inherit}
   .bk-empty{color:#d8cfb4;font-size:13.5px;line-height:1.55;margin:8px 0 0}
+  /* Saldo awal per buku + panel Laba per Unit (owner & Eva) */
+  .saldo-pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+  .saldo-awal-grid{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:0 16px;align-items:end}
+  .saldo-awal-grid .field{margin-bottom:0}
+  .saldo-awal-grid .btn{white-space:nowrap}
+  .laba-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 0 16px}
+  .laba-stat{background:linear-gradient(135deg,#101216,#1e2129);border:1.5px solid rgba(201,162,39,.55);border-radius:12px;padding:12px 14px;min-width:0}
+  .laba-stat .lbl{display:block;font-size:11.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#c9bfa0;margin-bottom:3px}
+  .laba-stat .val{font-family:"Archivo",sans-serif;font-size:clamp(16px,2vw,21px);font-weight:900;color:#fff;word-break:break-word}
+  .laba-stat .val.gold{color:#ffd23f}.laba-stat .val.in{color:#7ee2a8}.laba-stat .val.neg{color:#ff9d94}
+  .laba-stat .sub{display:block;font-size:12.5px;color:#d8cfb4;margin-top:2px}
+  .laba-tbl td.num,.laba-tbl th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .laba-pos{color:var(--green);font-weight:900}.laba-neg{color:var(--red);font-weight:900}
+  .laba-modal{display:block;font-size:12.5px;color:var(--gold-strong);font-weight:800;margin-top:2px}
+  @media (max-width:820px){.saldo-awal-grid{grid-template-columns:1fr 1fr}.saldo-awal-grid .field{margin-bottom:14px}.saldo-awal-grid .btn{width:100%}}
+  @media (max-width:640px){.laba-stats{grid-template-columns:1fr;gap:9px}.saldo-awal-grid{grid-template-columns:1fr}
+    /* Tabel laba jadi kartu bertumpuk di HP, tanpa geser menyamping */
+    .laba-tbl thead{display:none}
+    .laba-tbl tr{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+    .laba-tbl td{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border:0;padding:5px 0;text-align:right}
+    .laba-tbl td::before{content:attr(data-l);font-weight:800;color:var(--ink-3);text-transform:uppercase;font-size:11.5px;letter-spacing:.06em;text-align:left;flex:none}
+    .laba-tbl td:first-child{font-size:16px}}
   @media (max-width:1024px){.buku-saldo-grid{grid-template-columns:repeat(2,1fr)}.bk-graphs{grid-template-columns:1fr}}
   @media (max-width:640px){.buku-saldo-grid{gap:10px}.buku-saldo{padding:13px 14px}.bs-io{font-size:12.5px}
     .bk-chart{padding:16px}.bk-stats{grid-template-columns:1fr;gap:9px}
@@ -2000,6 +2022,18 @@ function buildPoManage(){
    tanpa input ulang dan tanpa perubahan backend. Baris otomatis tidak
    bisa diubah/dihapus dari pembukuan — mengikuti data penjualan, jadi
    bila status penjualan berubah barisnya ikut berubah/hilang.
+   Saldo awal tiap buku ditetapkan owner langsung; Eva lewat pengajuan
+   seperti pola existing (penetapan pertama addBuku berstatus
+   "Menunggu ACC" yang disetujui owner lewat ACC pembukuan, pengubahan
+   updBuku yang menjadi pengajuan) sebagai transaksi khusus kategori "Saldo Awal"
+   (Masuk, Tercatat) — satu buku satu saldo awal, mengubah berarti
+   mengoreksi transaksi yang ada. Driver hanya melihat saldonya, tidak
+   bisa menetapkan. Pengeluaran yang berhubungan dengan unit (Showroom:
+   Beli Unit/Perbaikan Unit/Pajak & Balik Nama; Cat/Salon: semua
+   pengeluaran) bisa ditandai unit katalognya, tersimpan sebagai awalan
+   keterangan "[Unit: NAMA]" dan dipakai panel Laba per Unit
+   (owner & Eva): harga beli + total biaya vs harga jual penjualan
+   ACC/Lunas yang nama mobilnya cocok secara longgar.
    Pengeluaran di atas Rp1.000.000 wajib ACC owner: status awalnya
    "Menunggu ACC" dan belum mengurangi saldo sampai disetujui owner.
    Hanya transaksi berstatus Tercatat/Disetujui yang dihitung ke saldo;
@@ -2035,8 +2069,9 @@ var BUKU_STATUSES = ["Menunggu ACC", "Tercatat", "Disetujui", "Ditolak"];
 var bukuBook = "Semua", bukuStatusF = "Semua", bukuMonth = null; /* null = bulan ini, "" = semua bulan */
 var bukuChartBook = "Semua"; /* pilihan grafik & kurva S: "Semua" atau satu buku */
 var bukuEditId = null, bukuBusy = false, bukuProofB64 = null, bukuProofPrev = "";
+var saldoForm = { book: "", amount: "", date: "" }, saldoDirty = false, saldoBusy = false;
 var pendingDelBuku = null, pendingTolakBuku = null;
-function bukuBlank(){ return { book: "", type: "Keluar", category: "", amount: "", desc: "", method: "Tunai", date: "", proof: "" }; }
+function bukuBlank(){ return { book: "", type: "Keluar", category: "", amount: "", desc: "", method: "Tunai", date: "", proof: "", unit: "" }; }
 var bukuForm = bukuBlank();
 function bukuBooks(){
   if (isDriver()) return ["Driver", "Cat", "Salon"];
@@ -2052,7 +2087,10 @@ function bukuFormInit(){
   if (acc.indexOf(bukuForm.book) < 0) bukuForm.book = acc[0] || "";
   if (bukuForm.type !== "Masuk" && bukuForm.type !== "Keluar") bukuForm.type = "Keluar";
   var cats = bukuCatsFor(bukuForm.book, bukuForm.type);
-  if (cats.indexOf(bukuForm.category) < 0) bukuForm.category = cats[0];
+  /* Kategori "Saldo Awal" hanya muncul saat mengoreksi transaksi saldo
+     awal yang sudah ada; penetapan baru lewat form Saldo Awal. */
+  if (cats.indexOf(bukuForm.category) < 0 && bukuForm.category !== "Saldo Awal") bukuForm.category = cats[0];
+  if (bukuForm.unit == null) bukuForm.unit = "";
   if (!bukuForm.date) bukuForm.date = todayStr();
   if (bukuForm.method !== "Tunai" && bukuForm.method !== "Transfer") bukuForm.method = "Tunai";
 }
@@ -2085,6 +2123,150 @@ function bukuList(){
 function bukuStatusOf(b){ return (b && b.status) || "Tercatat"; }
 function bukuCounted(b){ var s = bukuStatusOf(b); return s === "Tercatat" || s === "Disetujui"; }
 function bukuAmt(b){ return Math.abs(+b.amount || 0); }
+function bukuIsSaldoAwal(b){ return !!b && !b.auto && b.category === "Saldo Awal"; }
+/* Transaksi saldo awal satu buku (satu buku satu saldo awal). Bila data
+   lama terlanjur punya lebih dari satu, yang paling awal yang dikoreksi
+   lewat form; sisanya tetap tampil di daftar transaksi. */
+function bukuSaldoAwal(book){
+  var list = ((LIVE && Array.isArray(LIVE.buku)) ? LIVE.buku : [])
+    .filter(function(b){ return b.book === book && bukuIsSaldoAwal(b); })
+    .sort(function(a, b){
+      return String(a.date || "").localeCompare(String(b.date || "")) ||
+        String(a.created || "").localeCompare(String(b.created || ""));
+    });
+  return list[0] || null;
+}
+/* Penandaan unit: keterangan tersimpan berawalan "[Unit: NAMA]". */
+var BUKU_UNIT_CATS = ["Beli Unit", "Perbaikan Unit", "Pajak & Balik Nama"];
+function bukuUnitApplicable(book, type, category){
+  if (type !== "Keluar") return false;
+  if (book === "Showroom") return BUKU_UNIT_CATS.indexOf(category) >= 0;
+  return book === "Cat" || book === "Salon";
+}
+function bukuParseUnit(desc){
+  var m = String(desc || "").match(/^\s*\[Unit:\s*([^\]]+)\]\s*/i);
+  if (!m) return { unit: "", desc: String(desc || "") };
+  return { unit: m[1].trim(), desc: String(desc || "").slice(m[0].length) };
+}
+function bukuUnitNorm(s){
+  return String(s || "").toLowerCase().replace(/[()\[\],.]/g, " ").replace(/\s+/g, " ").trim();
+}
+function bukuUnitNoYear(norm){ return norm.replace(/\s(19|20)\d{2}$/, ""); }
+function bukuUnitLabel(c){
+  var name = String((c && c.name) || "").trim();
+  var year = String((c && c.year) || "").trim();
+  if (!name) return "";
+  if (year && bukuUnitNorm(name).slice(-year.length) !== year) return name + " " + year;
+  return name;
+}
+/* Pilihan unit dari katalog (LIVE.katalog; cadangan katalog publik yang
+   sudah termuat), ditambah unit yang sudah pernah ditandai di transaksi
+   supaya unit yang sudah keluar dari katalog tetap bisa dipilih/diedit. */
+function bukuCatalogUnits(){
+  var src = (LIVE && Array.isArray(LIVE.katalog) && LIVE.katalog.length) ? LIVE.katalog
+    : (PUB_CARS && PUB_CARS.length ? PUB_CARS : []);
+  var seen = {}, out = [];
+  function add(label){
+    label = String(label || "").trim();
+    if (!label) return;
+    var k = bukuUnitNorm(label);
+    if (seen[k]) return;
+    seen[k] = true; out.push(label);
+  }
+  src.forEach(function(c){ add(bukuUnitLabel(c)); });
+  ((LIVE && Array.isArray(LIVE.buku)) ? LIVE.buku : []).forEach(function(b){
+    add(bukuParseUnit(b.desc).unit);
+  });
+  out.sort(function(a, b){ return a.localeCompare(b); });
+  return out;
+}
+/* Laba per unit (owner & Eva): harga beli dari Beli Unit bertanda unit,
+   total biaya dari Perbaikan Unit + Pajak & Balik Nama + pengeluaran
+   Cat/Salon bertanda unit yang sama, harga jual dari penjualan
+   ACC/Lunas yang nama mobilnya cocok longgar (abaikan huruf besar/kecil,
+   spasi berlebih, tanda kurung, dan tahun di akhir nama). Hanya
+   transaksi Tercatat/Disetujui yang dihitung, sama seperti saldo —
+   Beli Unit yang masih Menunggu ACC belum masuk. */
+function bukuLabaData(){
+  var entries = {}, order = [];
+  function entryFor(name){
+    var k = bukuUnitNorm(name);
+    if (!entries[k]){
+      entries[k] = { key: k, name: name, beli: 0, beliKnown: false, biaya: 0,
+        jual: 0, jualKnown: false, firstBeli: "", lastBeli: "", saleDates: [] };
+      order.push(entries[k]);
+    }
+    return entries[k];
+  }
+  ((LIVE && Array.isArray(LIVE.buku)) ? LIVE.buku : []).forEach(function(b){
+    if (!bukuCounted(b) || b.type !== "Keluar") return;
+    var unit = bukuParseUnit(b.desc).unit;
+    if (!unit) return;
+    var amt = bukuAmt(b), d = String(b.date || "").slice(0, 10);
+    if (b.book === "Showroom" && b.category === "Beli Unit"){
+      var e = entryFor(unit);
+      e.beli += amt; e.beliKnown = true;
+      if (d && (!e.firstBeli || d < e.firstBeli)) e.firstBeli = d;
+      if (d && d > e.lastBeli) e.lastBeli = d;
+    } else if ((b.book === "Showroom" && (b.category === "Perbaikan Unit" || b.category === "Pajak & Balik Nama")) ||
+               b.book === "Cat" || b.book === "Salon"){
+      entryFor(unit).biaya += amt;
+    }
+  });
+  ((LIVE && Array.isArray(LIVE.sales)) ? LIVE.sales : []).forEach(function(s){
+    var st = saleStatus(s);
+    if (st !== "ACC" && st !== "Lunas") return;
+    var car = String(s.car || "").trim();
+    if (!car) return;
+    var k = bukuUnitNorm(car), kNoYear = bukuUnitNoYear(k);
+    var cands = order.filter(function(e){
+      return e.key === k || bukuUnitNoYear(e.key) === kNoYear;
+    });
+    /* Utamakan nama persis sama, lalu unit stok tertua (FIFO) supaya
+       penjualan tanpa tahun menempel ke unit yang paling lama dibeli. */
+    cands.sort(function(a, b){
+      return ((a.key === k ? 0 : 1) - (b.key === k ? 0 : 1)) ||
+        ((a.jualKnown ? 1 : 0) - (b.jualKnown ? 1 : 0)) ||
+        String(a.firstBeli || "9999").localeCompare(String(b.firstBeli || "9999"));
+    });
+    var e = cands[0] || entryFor(car);
+    e.jual += Math.abs(+s.price || 0);
+    e.jualKnown = true;
+    var d = String(s.date || "").slice(0, 10);
+    if (d) e.saleDates.push(d);
+  });
+  var ym = ymOf(0);
+  var rows = order.map(function(e){
+    var lastSale = e.saleDates.slice().sort().pop() || "";
+    var terjual = e.jualKnown && (!e.lastBeli || !lastSale || lastSale >= e.lastBeli);
+    return {
+      name: e.name, beli: e.beliKnown ? e.beli : null, biaya: e.biaya,
+      jual: e.jualKnown ? e.jual : null,
+      laba: (terjual && e.beliKnown && e.jualKnown) ? e.jual - e.beli - e.biaya : null,
+      modal: terjual ? null : (e.beliKnown ? e.beli : 0) + e.biaya,
+      status: terjual ? "Terjual" : "Stok", lastSale: lastSale, saleDates: e.saleDates
+    };
+  });
+  rows.sort(function(a, b){
+    if (a.status !== b.status) return a.status === "Stok" ? -1 : 1;
+    if (a.status === "Terjual") return String(b.lastSale).localeCompare(String(a.lastSale));
+    return String(a.name).localeCompare(String(b.name));
+  });
+  var soldKnown = rows.filter(function(r){ return r.status === "Terjual" && r.laba != null; });
+  var labaBulanIni = rows.filter(function(r){
+    return r.laba != null && r.saleDates.some(function(d){ return d.indexOf(ym) === 0; });
+  }).reduce(function(a, r){ return a + r.laba; }, 0);
+  return {
+    rows: rows,
+    modalStok: rows.filter(function(r){ return r.status === "Stok"; })
+      .reduce(function(a, r){ return a + (r.modal || 0); }, 0),
+    stokCount: rows.filter(function(r){ return r.status === "Stok"; }).length,
+    labaBulanIni: labaBulanIni,
+    rataLaba: soldKnown.length
+      ? soldKnown.reduce(function(a, r){ return a + r.laba; }, 0) / soldKnown.length : null,
+    soldKnownCount: soldKnown.length
+  };
+}
 function bukuMonthVal(){ return bukuMonth === null ? ymOf(0) : bukuMonth; }
 function bukuWaitList(){ return bukuList().filter(function(b){ return bukuStatusOf(b) === "Menunggu ACC"; }); }
 function bukuWaitCount(){ return bukuWaitList().length; }
@@ -2103,8 +2285,8 @@ function bukuTotals(book, ym){
       if (bukuCounted(b)){
         if (b.type === "Masuk") masuk += amt; else keluar += amt;
       }
-      if (!b.auto && !b.proof && bukuStatusOf(b) !== "Ditolak") noProof++;
-      if (!b.auto && !b.verifiedBy && bukuCounted(b)) unverif++;
+      if (!b.auto && !bukuIsSaldoAwal(b) && !b.proof && bukuStatusOf(b) !== "Ditolak") noProof++;
+      if (!b.auto && !bukuIsSaldoAwal(b) && !b.verifiedBy && bukuCounted(b)) unverif++;
     }
   });
   return { saldo: saldo, masuk: masuk, keluar: keluar, wait: wait, waitAmt: waitAmt, noProof: noProof, unverif: unverif };
@@ -2140,10 +2322,11 @@ function bukuSaldoCards(){
     tot.saldo += t.saldo; tot.masuk += t.masuk; tot.keluar += t.keluar;
     tot.wait += t.wait; tot.noProof += t.noProof;
     var on = bukuBook === book;
+    var sa = bukuSaldoAwal(book);
     return '<button type="button" class="buku-saldo' + (on ? " on" : "") + '" data-act="bukuBook" data-arg="' + escHtml(book) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
       '<span class="bs-book">Buku ' + escHtml(book) + "</span>" +
       '<span class="bs-saldo' + (t.saldo < 0 ? " neg" : "") + '">' + (t.saldo < 0 ? "−" : "") + rp(Math.abs(t.saldo)) + "</span>" +
-      '<span class="bs-sub">Saldo berjalan</span>' +
+      '<span class="bs-sub">Saldo berjalan' + (sa && bukuCounted(sa) ? " &middot; Saldo awal <b>" + rp(bukuAmt(sa)) + "</b>" : "") + "</span>" +
       '<span class="bs-io"><span class="in">Masuk ' + rp(t.masuk) + '</span><span class="out">Keluar ' + rp(t.keluar) + "</span></span>" +
       '<span class="bs-sub">' + escHtml(periodLbl) + (t.wait ? " &middot; <b>" + t.wait + " menunggu ACC</b>" : "") +
       (t.noProof ? " &middot; " + t.noProof + " tanpa bukti" : "") + "</span></button>";
@@ -2304,16 +2487,168 @@ function bukuChartPanel(){
       ". Grafik akan terisi otomatis begitu transaksi dicatat" + (canManage() ? " atau mobil closing berstatus ACC/Lunas" : "") + ".</p>" : "") +
     "</div>";
 }
+/* ---------- Saldo Awal per buku (owner & Eva) ----------
+   Satu buku satu saldo awal: tersimpan sebagai transaksi khusus kategori
+   "Saldo Awal" (Masuk, Tercatat). Sudah pernah ditetapkan -> form
+   menampilkan nilai sekarang dan simpan berarti mengoreksi transaksi
+   itu (updBuku; untuk Eva menjadi pengajuan ke owner). Belum pernah ->
+   addBuku. Driver tidak melihat form ini. */
+function bukuSaldoAwalPanel(){
+  if (!canManage()) return "";
+  if (BUKU_BOOKS.indexOf(saldoForm.book) < 0){ saldoForm.book = BUKU_BOOKS[0]; saldoDirty = false; }
+  var existing = bukuSaldoAwal(saldoForm.book);
+  if (!saldoDirty){
+    saldoForm.amount = existing ? String(bukuAmt(existing)) : "";
+    saldoForm.date = existing ? String(existing.date || todayStr()).slice(0, 10) : todayStr();
+  }
+  var pills = BUKU_BOOKS.map(function(book){
+    var sa = bukuSaldoAwal(book);
+    return '<button type="button" class="room-pill buku-chip' + (saldoForm.book === book ? " on" : "") +
+      '" data-act="saldoBook" data-arg="' + escHtml(book) + '" aria-pressed="' + (saldoForm.book === book ? "true" : "false") + '">' +
+      escHtml(book) + ": " + (sa ? rp(bukuAmt(sa)) + (bukuCounted(sa) ? "" : " (menunggu ACC)") : "belum ditetapkan") + "</button>";
+  }).join("");
+  var current = existing
+    ? "Saldo awal <b>Buku " + escHtml(saldoForm.book) + "</b> saat ini <b>" + rp(bukuAmt(existing)) + "</b>" +
+      (existing.date ? " berlaku sejak " + fmtDate(String(existing.date).slice(0, 10)) : "") +
+      ". Mengubahnya mengoreksi transaksi saldo awal yang ada, bukan menambah baris baru."
+    : "Saldo awal <b>Buku " + escHtml(saldoForm.book) + "</b> belum ditetapkan. Isi kas yang sedang dipegang untuk buku ini beserta tanggal berlakunya.";
+  return '<div class="panel"><h3>Saldo Awal</h3>' +
+    '<p class="p-sub">Tetapkan kas awal tiap buku supaya saldo berjalan sama dengan uang asli di tangan. ' +
+    "Saldo awal ikut saldo berjalan, grafik, kurva S, dan laporan. " +
+    (isSv() ? "Penetapan maupun pengubahan saldo awal dikirim sebagai <b>pengajuan</b> dan baru berlaku setelah disetujui owner."
+            : "Satu buku satu saldo awal.") + "</p>" +
+    '<div class="saldo-pills">' + pills + "</div>" +
+    '<form id="saldo-form"><div class="saldo-awal-grid">' +
+    '<div class="field"><label for="sa-book">Buku</label><select id="sa-book">' + bukuOpts(BUKU_BOOKS, saldoForm.book) + "</select></div>" +
+    '<div class="field"><label for="sa-amount">Nominal Saldo Awal (Rp)</label><input type="text" id="sa-amount" inputmode="numeric" required placeholder="mis. 5.000.000" value="' +
+      escHtml(katPriceFmt(String(saldoForm.amount || "").replace(/\D/g, ""))) + '" /></div>' +
+    '<div class="field"><label for="sa-date">Tanggal Berlaku</label><input type="date" id="sa-date" value="' + escHtml(saldoForm.date) + '" required /></div>' +
+    '<button type="submit" class="btn btn-gold" id="sa-btn">' +
+      (isSv() ? (existing ? "Kirim Pengajuan Ubah" : "Kirim Pengajuan Saldo Awal")
+              : (existing ? "Perbarui Saldo Awal" : "Tetapkan Saldo Awal")) + "</button>" +
+    "</div></form>" +
+    '<p class="mini-note">' + current + "</p></div>";
+}
+function saldoSave(){
+  if (saldoBusy || !canManage()) return;
+  var book = saldoForm.book;
+  var amount = parseInt(String(saldoForm.amount || "").replace(/\D/g, ""), 10) || 0;
+  if (BUKU_BOOKS.indexOf(book) < 0){ toast("Pilih buku yang benar."); return; }
+  if (!(amount > 0)){ toast("Isi nominal saldo awal yang benar."); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(saldoForm.date || "")){ toast("Isi tanggal berlaku saldo awal."); return; }
+  var existing = bukuSaldoAwal(book);
+  if (existing && !existing.id){ toast("Saldo awal buku ini sedang disinkronkan. Tunggu sebentar lalu coba lagi."); return; }
+  var payload = {
+    book: book, type: "Masuk", category: "Saldo Awal", amount: amount,
+    desc: "Saldo awal " + book, method: (existing && existing.method) || "Tunai",
+    date: saldoForm.date, proof: (existing && existing.proof) || "",
+    /* Eva lewat pengajuan: penetapan pertama menunggu ACC owner dan
+       belum dihitung ke saldo; pengubahan menjadi pengajuan updBuku.
+       Owner langsung Tercatat. */
+    status: (isSv() && !existing) ? "Menunggu ACC" : "Tercatat"
+  };
+  if (existing) payload.id = existing.id;
+  var btn = el("sa-btn");
+  saldoBusy = true;
+  if (btn){ btn.disabled = true; btn.textContent = "Menyimpan…"; }
+  api(existing ? "updBuku" : "addBuku", payload).then(function(res){
+    var pending = !!(res && res.pending);
+    saldoBusy = false;
+    if (!pending){
+      if (!LIVE.buku) LIVE.buku = [];
+      if (existing){
+        LIVE.buku = LIVE.buku.map(function(b){
+          if (String(b.id) !== String(existing.id)) return b;
+          var m = {}; for (var k in b) m[k] = b[k];
+          for (var k2 in payload) if (k2 !== "id") m[k2] = payload[k2];
+          m.status = (res && res.status) || payload.status;
+          return m;
+        });
+      } else {
+        LIVE.buku.push({
+          id: (res && res.id) || "", date: payload.date, book: book, type: "Masuk",
+          category: "Saldo Awal", amount: amount, desc: payload.desc, method: payload.method,
+          proof: "", by: (CRED && CRED.cid) || "", byName: ME ? ME.name : "Owner",
+          status: (res && res.status) || payload.status, verifiedBy: "", created: ""
+        });
+      }
+      touchData();
+    }
+    saldoDirty = false;
+    renderDashTabs(); renderDash();
+    toast(pending ? ((res && res.msg) || "Pengajuan saldo awal dikirim ke owner untuk persetujuan.")
+      : (payload.status === "Menunggu ACC"
+        ? "Pengajuan saldo awal Buku " + book + " " + rp(amount) + " terkirim — menunggu ACC owner, belum dihitung ke saldo."
+        : "Saldo awal Buku " + book + " ditetapkan " + rp(amount) + " berlaku " + fmtDate(payload.date) + "."));
+    bgReload();
+  }).catch(function(e){
+    saldoBusy = false;
+    if (btn){ btn.disabled = false; btn.textContent = isSv() ? (existing ? "Kirim Pengajuan Ubah" : "Kirim Pengajuan Saldo Awal") : (existing ? "Perbarui Saldo Awal" : "Tetapkan Saldo Awal"); }
+    toast(e.message);
+  });
+}
+/* ---------- Laba per Unit (owner & Eva) ---------- */
+function bukuLabaPanel(){
+  if (!canManage()) return "";
+  var d = bukuLabaData();
+  function money(v){ return v == null ? "—" : rp(v); }
+  var stats = '<div class="laba-stats">' +
+    '<div class="laba-stat"><span class="lbl">Total Modal di Stok</span><span class="val gold">' + rp(d.modalStok) + '</span>' +
+    '<span class="sub">' + d.stokCount + " unit belum terjual (harga beli + biaya tercatat)</span></div>" +
+    '<div class="laba-stat"><span class="lbl">Laba Unit Terjual Bulan Ini</span><span class="val ' + (d.labaBulanIni < 0 ? "neg" : "in") + '">' +
+    (d.labaBulanIni < 0 ? "−" : "") + rp(Math.abs(d.labaBulanIni)) + '</span>' +
+    '<span class="sub">' + monthLabel(ymOf(0)) + ", dari penjualan ACC/Lunas</span></div>" +
+    '<div class="laba-stat"><span class="lbl">Rata-rata Laba per Unit Terjual</span><span class="val ' +
+    (d.rataLaba != null && d.rataLaba < 0 ? "neg" : "gold") + '">' +
+    (d.rataLaba == null ? "—" : (d.rataLaba < 0 ? "−" : "") + rp(Math.abs(Math.round(d.rataLaba)))) + '</span>' +
+    '<span class="sub">' + (d.soldKnownCount ? "dari " + d.soldKnownCount + " unit terjual yang harga belinya tercatat" : "belum ada unit terjual dengan harga beli tercatat") + "</span></div></div>";
+  var body;
+  if (!d.rows.length){
+    body = '<p style="color:var(--ink-2)">Belum ada unit yang tercatat dibeli atau terjual. Catat <b>Beli Unit</b> di buku Showroom dan tandai unitnya pada formulir transaksi; mobil closing berstatus ACC/Lunas otomatis menjadi harga jualnya di sini.</p>';
+  } else {
+    var rows = d.rows.map(function(r){
+      var laba = r.laba == null ? "—"
+        : '<span class="' + (r.laba < 0 ? "laba-neg" : "laba-pos") + '">' + (r.laba < 0 ? "−" : "") + rp(Math.abs(r.laba)) + "</span>";
+      return "<tr>" +
+        '<td data-l="Unit"><span><b>' + escHtml(r.name) + "</b>" +
+          (r.status === "Stok" ? '<span class="laba-modal">Modal tertanam ' + rp(r.modal || 0) + "</span>" : "") + "</span></td>" +
+        '<td class="num" data-l="Harga Beli">' + money(r.beli) + "</td>" +
+        '<td class="num" data-l="Total Biaya">' + rp(r.biaya) + "</td>" +
+        '<td class="num" data-l="Harga Jual">' + money(r.jual) + "</td>" +
+        '<td class="num" data-l="Laba">' + laba + "</td>" +
+        '<td data-l="Status"><span class="pill ' + (r.status === "Terjual" ? "pill-green" : "pill-amber") + '">' + r.status + "</span></td></tr>";
+    }).join("");
+    body = '<table class="tbl laba-tbl"><thead><tr><th>Unit</th><th class="num">Harga Beli</th><th class="num">Total Biaya</th>' +
+      '<th class="num">Harga Jual</th><th class="num">Laba</th><th>Status</th></tr></thead><tbody>' + rows + "</tbody></table>";
+  }
+  return '<div class="panel"><h3>Laba per Unit</h3>' +
+    '<p class="p-sub">Harga beli dari <b>Beli Unit</b> buku Showroom; total biaya dari <b>Perbaikan Unit</b>, <b>Pajak &amp; Balik Nama</b>, dan pengeluaran <b>Cat/Salon</b> yang ditandai unitnya; ' +
+    "harga jual dari penjualan <b>ACC/Lunas</b> yang nama mobilnya cocok. Laba = harga jual − harga beli − total biaya. " +
+    "Hanya transaksi Tercatat/Disetujui yang dihitung — Beli Unit yang masih Menunggu ACC belum masuk. " +
+    "Bila harga beli belum tercatat, laba tampil &quot;—&quot;.</p>" + stats + body + "</div>";
+}
 function bukuFormPanel(){
   bukuFormInit();
   var editing = bukuEditId != null;
   var amt = parseInt(String(bukuForm.amount || "").replace(/\D/g, ""), 10) || 0;
   var needAcc = bukuForm.type === "Keluar" && amt > BUKU_ACC_LIMIT;
   var note = isDriver()
-    ? "Anda mencatat keuangan buku <b>Driver, Cat, dan Salon</b>. Transaksi yang sudah masuk tidak bisa diubah atau dihapus — bila ada koreksi, hubungi Eva atau owner. Catat di hari yang sama dan lampirkan foto bukti (nota/bukti transfer)."
+    ? "Anda mencatat keuangan buku <b>Driver, Cat, dan Salon</b>. Transaksi yang sudah masuk tidak bisa diubah atau dihapus — bila ada koreksi, hubungi Eva atau owner. Catat di hari yang sama dan lampirkan foto bukti (nota/bukti transfer). Pengeluaran Cat/Salon untuk mobil tertentu, tandai unitnya supaya biayanya masuk hitungan laba unit itu."
     : (isSv()
-      ? "Anda menginput semua buku, termasuk <b>buku Marketing</b> (marketing tidak input sendiri) dan <b>buku Showroom</b> (beli unit, DP, perbaikan, pajak &amp; balik nama). Mobil closing berstatus ACC/Lunas <b>otomatis masuk</b> sebagai Jual Unit — jangan diinput ulang; DP penjualan dicatat manual di sini. Koreksi dan penghapusan transaksi dikirim sebagai pengajuan ke owner."
-      : "Pengeluaran di atas <b>Rp1.000.000</b> wajib ACC Anda dulu sebelum mengurangi saldo buku. Transaksi tanpa foto bukti ditandai kuning. <b>Buku Showroom</b> hanya terlihat oleh Anda dan Eva; mobil closing berstatus ACC/Lunas <b>otomatis masuk</b> sebagai Jual Unit — jangan diinput ulang, cukup catat beli unit dan DP penjualan di sini.");
+      ? "Anda menginput semua buku, termasuk <b>buku Marketing</b> (marketing tidak input sendiri) dan <b>buku Showroom</b> (beli unit, DP, perbaikan, pajak &amp; balik nama). Mobil closing berstatus ACC/Lunas <b>otomatis masuk</b> sebagai Jual Unit — jangan diinput ulang; DP penjualan dicatat manual di sini. Pengeluaran beli/perbaikan/pajak unit dan biaya Cat/Salon tandai unitnya supaya <b>Laba per Unit</b> terhitung. Koreksi dan penghapusan transaksi dikirim sebagai pengajuan ke owner."
+      : "Pengeluaran di atas <b>Rp1.000.000</b> wajib ACC Anda dulu sebelum mengurangi saldo buku. Transaksi tanpa foto bukti ditandai kuning. <b>Buku Showroom</b> hanya terlihat oleh Anda dan Eva; mobil closing berstatus ACC/Lunas <b>otomatis masuk</b> sebagai Jual Unit — jangan diinput ulang, cukup catat beli unit dan DP penjualan di sini. Pengeluaran beli/perbaikan/pajak unit dan biaya Cat/Salon tandai unitnya supaya <b>Laba per Unit</b> terhitung.");
+  var catOpts = bukuCatsFor(bukuForm.book, bukuForm.type);
+  if (catOpts.indexOf(bukuForm.category) < 0) catOpts = [bukuForm.category].concat(catOpts);
+  var unitApplicable = bukuUnitApplicable(bukuForm.book, bukuForm.type, bukuForm.category);
+  var unitField = "";
+  if (unitApplicable){
+    var units = bukuCatalogUnits();
+    if (bukuForm.unit && units.indexOf(bukuForm.unit) < 0) units = [bukuForm.unit].concat(units);
+    unitField = '<div class="field" style="grid-column:1/-1"><label for="bk-unit">Unit (dari katalog, boleh dikosongkan)</label>' +
+      '<select id="bk-unit"><option value=""' + (!bukuForm.unit ? " selected" : "") + ">— Tanpa unit —</option>" +
+      units.map(function(u){ return '<option value="' + escHtml(u) + '"' + (u === bukuForm.unit ? " selected" : "") + ">" + escHtml(u) + "</option>"; }).join("") +
+      '</select><div class="hint">Unit yang dipilih tersimpan di keterangan sebagai [Unit: nama] dan menghubungkan biaya ini ke panel Laba per Unit.</div></div>';
+  }
   return '<div class="panel" id="buku-form-panel"><h3>' + (editing ? "Ubah Transaksi" : "Catat Transaksi") + "</h3>" +
     '<p class="p-sub">' + note + "</p>" +
     '<form id="buku-form">' +
@@ -2323,7 +2658,8 @@ function bukuFormPanel(){
     '<div class="form-grid">' +
     '<div class="field"><label for="bk-book">Buku</label><select id="bk-book">' + bukuOpts(bukuBooks(), bukuForm.book) + "</select></div>" +
     '<div class="field"><label for="bk-date">Tanggal</label><input type="date" id="bk-date" value="' + escHtml(bukuForm.date) + '" required /></div>' +
-    '<div class="field"><label for="bk-cat">Kategori</label><select id="bk-cat">' + bukuOpts(bukuCatsFor(bukuForm.book, bukuForm.type), bukuForm.category) + "</select></div>" +
+    '<div class="field"><label for="bk-cat">Kategori</label><select id="bk-cat">' + bukuOpts(catOpts, bukuForm.category) + "</select></div>" +
+    unitField +
     '<div class="field"><label for="bk-method">Metode</label><select id="bk-method">' + bukuOpts(["Tunai", "Transfer"], bukuForm.method) + "</select></div>" +
     '<div class="field"><label for="bk-amount">Nominal (Rp)</label><input type="text" id="bk-amount" inputmode="numeric" required placeholder="mis. 250.000" value="' + escHtml(katPriceFmt(String(bukuForm.amount || "").replace(/\D/g, ""))) + '" /></div>' +
     '<div class="field"><label for="bk-desc">Keterangan' + (bukuForm.category === "Lain-lain" ? " (wajib)" : "") + '</label><input type="text" id="bk-desc" placeholder="' +
@@ -2362,7 +2698,7 @@ function bukuItemHtml(b){
     acts.push('<button class="btn-green" type="button" data-act="bukuAcc" data-arg="' + escHtml(b.id) + '">ACC / Setujui</button>');
     acts.push('<button class="btn btn-sm" type="button" style="background:var(--red);color:#fff" data-act="bukuTolak" data-arg="' + escHtml(b.id) + '">Tolak</button>');
   }
-  if (canManage() && !b.verifiedBy && b.id && st !== "Ditolak")
+  if (canManage() && !bukuIsSaldoAwal(b) && !b.verifiedBy && b.id && st !== "Ditolak")
     acts.push('<button class="btn btn-ghost btn-sm" type="button" data-act="bukuVerif" data-arg="' + escHtml(b.id) + '">Verifikasi</button>');
   if (canManage() && b.id){
     acts.push('<button class="btn btn-ghost btn-sm" type="button" data-act="bukuEdit" data-arg="' + escHtml(b.id) + '">' + (isSv() ? "Usulkan Ubah" : "Ubah") + "</button>");
@@ -2370,15 +2706,19 @@ function bukuItemHtml(b){
   }
   var meta = [b.date ? fmtDate(b.date) : "—", "Buku " + (b.book || "—"), b.method || "Tunai",
     "dicatat " + (b.byName || "—") + (bukuCreatedLabel(b) ? " · " + bukuCreatedLabel(b) : "")].join(" &middot; ");
+  var parsed = bukuParseUnit(b.desc);
+  var saldoAwal = bukuIsSaldoAwal(b);
   return '<div class="buku-item">' +
     '<div class="buku-item-head"><b>' + escHtml(b.category || "—") + '</b>' +
     '<span class="buku-amt ' + (masuk ? "in" : "out") + '">' + (masuk ? "+" : "−") + rp(amt) + "</span></div>" +
     '<div class="buku-badges">' + bukuStatusPill(b) +
-    (!b.proof && st !== "Ditolak" ? '<span class="pill pill-amber">Tanpa bukti</span>' : "") +
-    (b.verifiedBy ? '<span class="pill pill-blue">Terverifikasi: ' + escHtml(b.verifiedBy) + "</span>"
-      : (st !== "Ditolak" ? '<span class="pill pill-grey">Belum terverifikasi</span>' : "")) +
+    (saldoAwal ? '<span class="pill pill-blue">Saldo Awal</span>' : "") +
+    (parsed.unit ? '<span class="pill pill-blue">Unit: ' + escHtml(parsed.unit) + "</span>" : "") +
+    (!saldoAwal && !b.proof && st !== "Ditolak" ? '<span class="pill pill-amber">Tanpa bukti</span>' : "") +
+    (saldoAwal ? "" : (b.verifiedBy ? '<span class="pill pill-blue">Terverifikasi: ' + escHtml(b.verifiedBy) + "</span>"
+      : (st !== "Ditolak" ? '<span class="pill pill-grey">Belum terverifikasi</span>' : ""))) +
     "</div>" +
-    (b.desc ? '<div class="po-meta">' + escHtml(b.desc) + "</div>" : "") +
+    (parsed.desc ? '<div class="po-meta">' + escHtml(parsed.desc) + "</div>" : "") +
     '<div class="po-meta">' + meta + "</div>" +
     (acts.length ? '<div class="buku-acts">' + acts.join("") + "</div>" : "") +
     "</div>";
@@ -2409,12 +2749,12 @@ function buildPembukuan(){
   var wait = bukuWaitList();
   var waitAmt = wait.reduce(function(a, b){ return a + bukuAmt(b); }, 0);
   var noProof = all.filter(function(b){
-    return !b.auto && !b.proof && bukuStatusOf(b) !== "Ditolak" && (!ym || String(b.date || "").indexOf(ym) === 0);
+    return !b.auto && !bukuIsSaldoAwal(b) && !b.proof && bukuStatusOf(b) !== "Ditolak" && (!ym || String(b.date || "").indexOf(ym) === 0);
   }).length;
   var banner = "";
   if (isOwner() && wait.length){
-    banner = '<div class="prop-banner"><span>Ada <b>' + wait.length + " pengeluaran menunggu ACC</b> Anda senilai <b>" + rp(waitAmt) +
-      "</b> — belum mengurangi saldo buku.</span>" +
+      banner = '<div class="prop-banner"><span>Ada <b>' + wait.length + " transaksi menunggu ACC</b> Anda senilai <b>" + rp(waitAmt) +
+      "</b> (pengeluaran di atas Rp1.000.000 dan pengajuan saldo awal) — belum dihitung ke saldo buku.</span>" +
       '<button class="btn btn-gold btn-sm" type="button" data-act="bukuFilterWait">Lihat yang Menunggu ACC</button></div>';
   }
   var backendNote = (LIVE && !Array.isArray(LIVE.buku))
@@ -2434,10 +2774,22 @@ function buildPembukuan(){
     (list.length ? list.map(bukuItemHtml).join("")
       : '<p style="color:var(--ink-2)">' + (all.length ? "Tidak ada transaksi yang cocok dengan filter ini." : "Belum ada transaksi tercatat. Catat transaksi pertama lewat formulir di samping.") + "</p>") +
     "</div>";
-  return '<div style="height:20px"></div>' + banner + backendNote + bukuSaldoCards() + bukuChartPanel() +
+  return '<div style="height:20px"></div>' + banner + backendNote + bukuSaldoCards() +
+    bukuSaldoAwalPanel() + bukuChartPanel() + bukuLabaPanel() +
     '<div class="two-col">' + bukuFormPanel() + listPanel + "</div>";
 }
 function wirePembukuan(){
+  var saBook = el("sa-book"), saAmount = el("sa-amount"), saDate = el("sa-date"), saForm = el("saldo-form");
+  if (saBook) saBook.addEventListener("change", function(){
+    saldoForm.book = saBook.value; saldoDirty = false; renderDash();
+  });
+  if (saAmount) saAmount.addEventListener("input", function(){
+    var digits = saAmount.value.replace(/\D/g, "");
+    saldoForm.amount = digits; saldoDirty = true;
+    saAmount.value = katPriceFmt(digits);
+  });
+  if (saDate) saDate.addEventListener("change", function(){ saldoForm.date = saDate.value; saldoDirty = true; });
+  if (saForm) saForm.addEventListener("submit", function(e){ e.preventDefault(); saldoSave(); });
   var fs = el("bk-f-status"), fm = el("bk-f-month");
   if (fs) fs.addEventListener("change", function(){ bukuStatusF = fs.value; renderDash(); });
   if (fm) fm.addEventListener("change", function(){ bukuMonth = fm.value; renderDash(); });
@@ -2447,7 +2799,12 @@ function wirePembukuan(){
     n.addEventListener("input", function(){ bukuForm[key] = n.value; });
     n.addEventListener("change", function(){ bukuForm[key] = n.value; });
   }
-  bind("bk-date", "date"); bind("bk-cat", "category"); bind("bk-method", "method"); bind("bk-desc", "desc");
+  bind("bk-date", "date"); bind("bk-method", "method"); bind("bk-desc", "desc"); bind("bk-unit", "unit");
+  var cat = el("bk-cat");
+  if (cat) cat.addEventListener("change", function(){
+    bukuForm.category = cat.value;
+    renderDash();
+  });
   var book = el("bk-book");
   if (book) book.addEventListener("change", function(){
     bukuForm.book = book.value;
@@ -2508,11 +2865,24 @@ function bukuSave(){
   if (bukuBusy) return;
   bukuFormInit();
   var amount = parseInt(String(bukuForm.amount || "").replace(/\D/g, ""), 10) || 0;
-  var desc = String(bukuForm.desc || "").trim();
+  var desc = bukuParseUnit(String(bukuForm.desc || "").trim()).desc.trim();
   if (bukuBooks().indexOf(bukuForm.book) < 0){ toast("Pilih buku yang benar."); return; }
   if (!(amount > 0)){ toast("Isi nominal transaksi yang benar."); return; }
   if (bukuForm.category === "Lain-lain" && !desc){ toast("Kategori Lain-lain wajib diisi keterangannya."); return; }
   var editing = bukuEditId != null;
+  if (bukuForm.category === "Saldo Awal"){
+    /* Saldo awal hanya ditetapkan/dikoreksi lewat form Saldo Awal supaya
+       satu buku tetap satu saldo awal. */
+    if (!editing){ toast("Saldo awal ditetapkan lewat form Saldo Awal di atas."); return; }
+    var saOther = bukuSaldoAwal(bukuForm.book);
+    if (saOther && String(saOther.id) !== String(bukuEditId)){
+      toast("Buku " + bukuForm.book + " sudah punya saldo awal. Koreksi lewat form Saldo Awal."); return;
+    }
+    bukuForm.type = "Masuk";
+    desc = "Saldo awal " + bukuForm.book;
+  } else if (bukuUnitApplicable(bukuForm.book, bukuForm.type, bukuForm.category) && String(bukuForm.unit || "").trim()){
+    desc = "[Unit: " + String(bukuForm.unit).trim() + "]" + (desc ? " " + desc : "");
+  }
   var payload = {
     book: bukuForm.book, type: bukuForm.type, category: bukuForm.category,
     amount: amount, desc: desc, method: bukuForm.method,
@@ -2597,11 +2967,13 @@ function bukuEdit(id){
   bukuEditId = b.id;
   bukuProofB64 = null;
   bukuProofPrev = b.proof || "";
+  var parsedEdit = bukuParseUnit(b.desc);
   bukuForm = {
     book: b.book, type: b.type === "Masuk" ? "Masuk" : "Keluar",
     category: b.category || "", amount: String(bukuAmt(b) || ""),
-    desc: b.desc || "", method: b.method || "Tunai",
-    date: String(b.date || todayStr()).slice(0, 10), proof: b.proof || ""
+    desc: parsedEdit.desc, method: b.method || "Tunai",
+    date: String(b.date || todayStr()).slice(0, 10), proof: b.proof || "",
+    unit: parsedEdit.unit
   };
   renderDash();
   var p = el("buku-form-panel");
@@ -3666,7 +4038,7 @@ function buildReportCard(){
     return '<button type="button" class="' + (repPeriod === o[0] ? "on" : "") + '" data-act="repPeriod" data-arg="' + o[0] + '" aria-pressed="' + (repPeriod === o[0] ? "true" : "false") + '">' + o[1] + "</button>";
   }).join("");
   return '<div class="rep-card"><h3>' + icoDl + ' Download Laporan</h3>' +
-    '<p class="rep-sub">File Excel berisi ringkasan, capaian per marketing, rincian penjualan, prospek &amp; pre order, pembukuan 5 buku (Marketing, Driver, Cat, Salon, Showroom — termasuk penjualan closing otomatis), aktivitas konten TikTok, dan laporan live pada periode terpilih.</p>' +
+    '<p class="rep-sub">File Excel berisi ringkasan, capaian per marketing, rincian penjualan, prospek &amp; pre order, pembukuan 5 buku (Marketing, Driver, Cat, Salon, Showroom — termasuk saldo awal, penjualan closing otomatis, dan laba per unit), aktivitas konten TikTok, dan laporan live pada periode terpilih.</p>' +
     '<div class="rep-seg" role="group" aria-label="Pilihan periode laporan">' + seg + "</div>" +
     '<div class="rep-row"><div class="rep-f"><label for="rep-date" id="rep-date-label">' + repDateLabel() + '</label>' +
     '<input class="rep-date" id="rep-date" type="date" value="' + repDateVal() + '" /></div>' +
@@ -3786,11 +4158,12 @@ function reportData(r){
     return (BUKU_BOOKS.indexOf(a.book) - BUKU_BOOKS.indexOf(b.book)) || byDateAsc(a, b);
   });
   var bukuSummary = BUKU_BOOKS.map(function(book){
-    var saldo = 0, masuk = 0, keluar = 0, wait = 0, waitAmt = 0, noProof = 0;
+    var saldo = 0, saldoAwal = 0, masuk = 0, keluar = 0, wait = 0, waitAmt = 0, noProof = 0;
     bukuAll.forEach(function(b){
       if (b.book !== book) return;
       var amt = bukuAmt(b);
       if (bukuCounted(b)) saldo += (b.type === "Masuk" ? amt : -amt);
+      if (bukuIsSaldoAwal(b) && bukuCounted(b)) saldoAwal += amt;
       if (bukuStatusOf(b) === "Menunggu ACC"){ wait++; waitAmt += amt; }
     });
     buku.forEach(function(b){
@@ -3798,15 +4171,16 @@ function reportData(r){
       if (bukuCounted(b)){
         if (b.type === "Masuk") masuk += bukuAmt(b); else keluar += bukuAmt(b);
       }
-      if (!b.auto && !b.proof && bukuStatusOf(b) !== "Ditolak") noProof++;
+      if (!b.auto && !bukuIsSaldoAwal(b) && !b.proof && bukuStatusOf(b) !== "Ditolak") noProof++;
     });
-    return { book: book, saldo: saldo, masuk: masuk, keluar: keluar, wait: wait, waitAmt: waitAmt, noProof: noProof };
+    return { book: book, saldo: saldo, saldoAwal: saldoAwal, masuk: masuk, keluar: keluar, wait: wait, waitAmt: waitAmt, noProof: noProof };
   });
   var bukuWaitAll = bukuAll.filter(function(b){ return bukuStatusOf(b) === "Menunggu ACC"; })
     .slice().sort(byDateAsc);
-  var bukuNoProof = buku.filter(function(b){ return !b.auto && !b.proof && bukuStatusOf(b) !== "Ditolak"; });
+  var bukuNoProof = buku.filter(function(b){ return !b.auto && !bukuIsSaldoAwal(b) && !b.proof && bukuStatusOf(b) !== "Ditolak"; });
+  var laba = bukuLabaData();
   return { sales: sales, counted: counted, pr: pr, po: po, logs: logs, liveRows: liveRows,
-    buku: buku, bukuSummary: bukuSummary, bukuWaitAll: bukuWaitAll, bukuNoProof: bukuNoProof,
+    buku: buku, bukuSummary: bukuSummary, bukuWaitAll: bukuWaitAll, bukuNoProof: bukuNoProof, laba: laba,
     contentRows: contentRows, perMk: perMk,
     unit: counted.length, omzet: sumPrice(counted),
     reject: sales.length - counted.length, kontenTotal: kontenTotal,
@@ -4018,6 +4392,8 @@ function buildReportFile(period, dateStr){
        s: d.bukuWaitAll.length ? XS.warn : XS.center }],
     [{ v: "Transaksi pembukuan tanpa foto bukti pada periode ini", s: XS.text },
      { v: d.bukuNoProof.length, s: d.bukuNoProof.length ? XS.warn : XS.center }],
+    [{ v: "Total modal tertanam di stok unit (harga beli + biaya, unit belum terjual)", s: XS.text }, { v: d.laba.modalStok, s: XS.money }],
+    [{ v: "Laba unit terjual bulan ini (penjualan ACC/Lunas, harga beli tercatat)", s: XS.text }, { v: d.laba.labaBulanIni, s: XS.money }],
     [{ v: "Konten TikTok tercatat", s: XS.text }, { v: d.kontenTotal, s: XS.center }],
     [{ v: "Hari-marketing memenuhi target 3 konten", s: XS.text }, { v: d.memenuhi + " dari " + d.jatuhTempo + " hari-marketing", s: XS.center }],
     [{ v: "Hari-marketing belum memenuhi target 3 konten", s: XS.text }, { v: d.belum, s: d.belum ? XS.bad : XS.center }],
@@ -4140,13 +4516,13 @@ function buildReportFile(period, dateStr){
   /* --- Pembukuan --- */
   var bkHead = ["No", "Tanggal", "Buku", "Jenis", "Kategori", "Nominal", "Metode", "Keterangan", "Dicatat Oleh", "Status", "Terverifikasi", "Bukti"];
   var bkTitle = titleRows("Pembukuan — " + r.kind, bkHead.length,
-    "Lima buku: Marketing, Driver, Cat, Salon, Showroom. Penjualan closing berstatus ACC/Lunas masuk otomatis ke buku Showroom sebagai Jual Unit (ditandai Otomatis, tidak diinput ulang). Pengeluaran di atas Rp1.000.000 wajib ACC owner; yang Menunggu ACC/Ditolak tidak mengurangi saldo. Saldo berjalan dihitung semua waktu dari transaksi Tercatat/Disetujui dan baris otomatis.");
+    "Lima buku: Marketing, Driver, Cat, Salon, Showroom. Saldo awal tiap buku tercatat sebagai transaksi kategori Saldo Awal dan ikut saldo berjalan. Penjualan closing berstatus ACC/Lunas masuk otomatis ke buku Showroom sebagai Jual Unit (ditandai Otomatis, tidak diinput ulang). Pengeluaran di atas Rp1.000.000 wajib ACC owner; yang Menunggu ACC/Ditolak tidak mengurangi saldo. Saldo berjalan dihitung semua waktu dari transaksi Tercatat/Disetujui dan baris otomatis. Bagian Laba per Unit di bawah menghubungkan Beli Unit, biaya bertanda [Unit: nama], dan harga jual penjualan ACC/Lunas.");
   var bkRows = bkTitle.rows.concat([]);
-  var bkSumHead = ["Buku", "Saldo Berjalan", "Masuk (Periode Ini)", "Keluar (Periode Ini)", "Menunggu ACC", "Nilai Menunggu ACC", "Tanpa Bukti (Periode Ini)"];
-  bkRows.push(headerRow(bkSumHead.concat(["", "", "", "", ""])));
+  var bkSumHead = ["Buku", "Saldo Awal", "Saldo Berjalan", "Masuk (Periode Ini)", "Keluar (Periode Ini)", "Menunggu ACC", "Nilai Menunggu ACC", "Tanpa Bukti (Periode Ini)"];
+  bkRows.push(headerRow(bkSumHead.concat(["", "", "", ""])));
   d.bukuSummary.forEach(function(x){
     bkRows.push([
-      { v: "Buku " + x.book, s: XS.bold }, { v: x.saldo, s: XS.boldMoney },
+      { v: "Buku " + x.book, s: XS.bold }, { v: x.saldoAwal, s: XS.money }, { v: x.saldo, s: XS.boldMoney },
       { v: x.masuk, s: XS.money }, { v: x.keluar, s: XS.money },
       { v: x.wait, s: x.wait ? XS.warn : XS.center }, { v: x.waitAmt, s: XS.money },
       { v: x.noProof, s: x.noProof ? XS.warn : XS.center }
@@ -4154,6 +4530,7 @@ function buildReportFile(period, dateStr){
   });
   bkRows.push([
     { v: "TOTAL SEMUA BUKU", s: XS.bold },
+    { v: d.bukuSummary.reduce(function(a, x){ return a + x.saldoAwal; }, 0), s: XS.boldMoney },
     { v: d.bukuSummary.reduce(function(a, x){ return a + x.saldo; }, 0), s: XS.boldMoney },
     { v: d.bukuSummary.reduce(function(a, x){ return a + x.masuk; }, 0), s: XS.boldMoney },
     { v: d.bukuSummary.reduce(function(a, x){ return a + x.keluar; }, 0), s: XS.boldMoney },
@@ -4195,8 +4572,10 @@ function buildReportFile(period, dateStr){
       { v: b.desc || "—", s: XS.wrap },
       { v: (b.byName || "—") + (bukuCreatedLabel(b) ? " · " + bukuCreatedLabel(b) : ""), s: XS.wrap },
       { v: st, s: st === "Menunggu ACC" ? XS.warn : (st === "Ditolak" ? XS.bad : XS.good) },
-      { v: b.verifiedBy || "Belum", s: b.verifiedBy ? XS.center : XS.warn },
-      b.proof ? { v: b.proof, s: XS.wrap } : { v: "Tanpa bukti", s: XS.warn }
+      bukuIsSaldoAwal(b) ? { v: "—", s: XS.center }
+        : { v: b.verifiedBy || "Belum", s: b.verifiedBy ? XS.center : XS.warn },
+      bukuIsSaldoAwal(b) ? { v: "—", s: XS.center }
+        : (b.proof ? { v: b.proof, s: XS.wrap } : { v: "Tanpa bukti", s: XS.warn })
     ];
   }
   d.buku.forEach(function(b, i){ bkRows.push(bukuRow(b, i)); });
@@ -4216,7 +4595,31 @@ function buildReportFile(period, dateStr){
   d.bukuNoProof.forEach(function(b, i){ bkRows.push(bukuRow(b, i)); });
   if (!d.bukuNoProof.length) bkRows.push(emptyRow("Semua transaksi pada periode ini memiliki foto bukti.", bkHead.length));
   var bkNoProofEmptyRow = d.bukuNoProof.length ? 0 : bkRows.length;
+  bkRows.push([]);
+  bkRows.push([{ v: "Laba per Unit:", s: XS.bold }]);
+  bkRows.push([{ v: "Total modal tertanam di stok (" + d.laba.stokCount + " unit belum terjual)", s: XS.text },
+    { v: d.laba.modalStok, s: XS.boldMoney }]);
+  bkRows.push([{ v: "Total laba unit terjual bulan ini (" + monthLabel(ymOf(0)) + ")", s: XS.text },
+    { v: d.laba.labaBulanIni, s: XS.boldMoney }]);
+  bkRows.push([{ v: "Rata-rata laba per unit terjual" + (d.laba.soldKnownCount ? " (" + d.laba.soldKnownCount + " unit, harga beli tercatat)" : ""), s: XS.text },
+    d.laba.rataLaba == null ? { v: "—", s: XS.center } : { v: Math.round(d.laba.rataLaba), s: XS.boldMoney }]);
+  var labaHead = ["Unit", "Harga Beli", "Total Biaya", "Harga Jual", "Laba", "Modal Tertanam", "Status"];
+  bkRows.push(headerRow(labaHead.concat(["", "", "", "", ""])));
+  function labaMoney(v){ return v == null ? { v: "—", s: XS.center } : { v: v, s: XS.money }; }
+  d.laba.rows.forEach(function(r){
+    bkRows.push([
+      { v: r.name, s: XS.wrap }, labaMoney(r.beli), { v: r.biaya, s: XS.money },
+      labaMoney(r.jual),
+      r.laba == null ? { v: "—", s: XS.center }
+        : { v: r.laba, s: r.laba < 0 ? XS.bad : XS.money },
+      labaMoney(r.modal),
+      { v: r.status, s: r.status === "Terjual" ? XS.good : XS.warn }
+    ]);
+  });
+  if (!d.laba.rows.length) bkRows.push(emptyRow("Belum ada unit yang tercatat dibeli atau terjual. Tandai unit pada Beli Unit dan biaya Cat/Salon/perbaikan supaya laba per unit terhitung.", bkHead.length));
+  var bkLabaEmptyRow = d.laba.rows.length ? 0 : bkRows.length;
   var bkMerges = bkTitle.merges.slice();
+  if (bkLabaEmptyRow) bkMerges.push("A" + bkLabaEmptyRow + ":L" + bkLabaEmptyRow);
   if (bkEmptyRow) bkMerges.push("A" + bkEmptyRow + ":L" + bkEmptyRow);
   if (bkWaitEmptyRow) bkMerges.push("A" + bkWaitEmptyRow + ":L" + bkWaitEmptyRow);
   if (bkNoProofEmptyRow) bkMerges.push("A" + bkNoProofEmptyRow + ":L" + bkNoProofEmptyRow);
@@ -5015,6 +5418,7 @@ document.addEventListener("click", function(e){
     case "poFilter": poFilter = arg; renderDash(); break;
     case "bukuBook": bukuBook = (bukuBook === arg ? "Semua" : arg); renderDash(); break;
     case "bukuChartBook": bukuChartBook = arg; renderDash(); break;
+    case "saldoBook": saldoForm.book = arg; saldoDirty = false; renderDash(); break;
     case "bukuType": bukuForm.type = arg; bukuForm.category = bukuCatsFor(bukuForm.book, arg)[0]; renderDash(); break;
     case "bukuFilterWait": bukuStatusF = "Menunggu ACC"; bukuBook = "Semua"; bukuMonth = ""; setDashTab("pembukuan"); break;
     case "bukuEdit": bukuEdit(arg); break;

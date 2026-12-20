@@ -252,7 +252,7 @@
   .searchbox{margin-left:auto;position:relative}
   .searchbox input{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 14px 9px 40px;width:230px;font-size:14.5px;min-height:2.35rem}
   .searchbox svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-3)}
-  .car-meta{color:var(--ink-2);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .car-meta{color:var(--ink-2);font-size:12px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
   .car-body{gap:7px}
   .car-price .lbl{font-size:10.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
   .car-price .angs{font-size:12px;line-height:1.4;color:var(--ink-2)}
@@ -569,7 +569,7 @@ function normPhoto(u){
 }
 function staticCars(){
   return CARS.map(function(c){
-    return { id:c.id, name:c.name, year:c.year, trans:c.trans, color:c.color, price:c.price, km:c.km, status:c.status, img:c.img, imgset:c.imgset, slug:c.slug || "", cat:c.cat || [] };
+    return { id:c.id, name:c.name, year:c.year, trans:c.trans, color:c.color, plate:String(c.plate || "").trim(), price:c.price, km:c.km, status:c.status, img:c.img, imgset:c.imgset, slug:c.slug || "", cat:c.cat || [] };
   });
 }
 /* Slug halaman detail per unit: backend belum mengirim slug, jadi dipetakan
@@ -588,7 +588,7 @@ function carPageSlug(id){
 }
 function apiCars(list){
   return list.map(function(c){
-    return { id:c.id, name:c.name || "", year:c.year || "", trans:c.trans || "", color:c.color || "", price:+c.price || 0,
+    return { id:c.id, name:c.name || "", year:c.year || "", trans:c.trans || "", color:c.color || "", plate:String(c.plate || "").trim(), price:+c.price || 0,
       km:(c.km == null || c.km === "") ? "-" : String(c.km), status:c.status || "Tersedia",
       img:normPhoto(c.photoUrl), imgset:"", slug:c.slug || carPageSlug(c.id), cat:[] };
   });
@@ -628,7 +628,7 @@ function statusLabel(c){
 function renderCars(){
   var grid = document.getElementById("car-grid");
   var list = publicCars().filter(function(c){
-    var hay = (c.name + " " + c.year + " " + c.trans + " " + c.color).toLowerCase();
+    var hay = (c.name + " " + c.year + " " + c.trans + " " + c.color + " " + (c.plate || "")).toLowerCase();
     return carMatchesFilter(c) && (!curSearch || hay.indexOf(curSearch) >= 0);
   });
   if (!list.length){
@@ -646,7 +646,7 @@ function renderCars(){
       (transBadge(c) ? '<span class="car-badge">' + escHtml(transBadge(c)) + '</span>' : "") +
       '<span class="car-status ' + (booked ? "st-booked" : "st-ready") + '">' + escHtml(statusLabel(c)) + '</span></div>' +
       '<div class="car-body"><h3>' + escHtml(c.name) + (c.year ? " " + escHtml(c.year) : "") + '</h3>' +
-      '<div class="car-meta">' + escHtml([c.color, kmLabel(c.km)].filter(Boolean).join(" \u00b7 ")) + '</div>' +
+      '<div class="car-meta">' + escHtml([c.color, kmLabel(c.km), c.plate ? "Plat " + c.plate : ""].filter(Boolean).join(" \u00b7 ")) + '</div>' +
       '<div class="car-price"><div class="lbl">Harga Cash</div><div class="val">' + rp(c.price) + ' <span class="nego-tag">NEGO</span></div>' +
       '<div class="angs">Kredit mulai ' + rpShort(m) + '/bln &middot; DP 30%, 3 thn</div></div>' +
       '<div class="car-actions">' + detail +
@@ -686,7 +686,7 @@ function openCarDetail(id){
     '<div class="car-price" style="border-top:0;padding-top:2px"><div class="lbl">Harga Cash</div><div class="val">' + rp(c.price) + ' <span class="nego-tag">NEGO</span></div></div>' +
     '<table class="spec-t"><tbody>' +
     row("Nama", c.name) + row("Tahun", c.year || "-") + row("Transmisi", c.trans || "-") +
-    row("Warna", c.color || "-") + row("Kilometer", kmLabel(c.km)) + row("Harga", rp(c.price) + " (NEGO)") +
+    row("Warna", c.color || "-") + (c.plate ? row("Plat Nomor", c.plate) : "") + row("Kilometer", kmLabel(c.km)) + row("Harga", rp(c.price) + " (NEGO)") +
     row("Status", c.status) +
     "</tbody></table>" +
     '<div class="car-detail-actions">' +

@@ -1278,13 +1278,13 @@
           <input type="text" id="reg-wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" />
         </div>
         <div class="field">
-          <label for="reg-pin">Buat PIN (6 angka)</label>
-          <input type="password" id="reg-pin" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="PIN baru Anda" />
-          <div class="hint">PIN 6 angka, jangan berurutan.</div>
+          <label for="reg-pin">Buat PIN (min. 8 karakter)</label>
+          <input type="password" id="reg-pin" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="PIN baru Anda" />
+          <div class="hint">PIN minimal 8 karakter, kombinasi huruf dan angka.</div>
         </div>
         <div class="field">
           <label for="reg-pin2">Ulangi PIN</label>
-          <input type="password" id="reg-pin2" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="Ketik ulang PIN" />
+          <input type="password" id="reg-pin2" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ketik ulang PIN" />
         </div>
         <div class="field">
           <label for="reg-code">Kode Pendaftaran</label>
@@ -1406,21 +1406,15 @@ function monthLabel(ym){ var p = String(ym).split("-"); return (MONTH_ID[parseIn
 function fmtDate(iso){ var p = String(iso || "").split("-"); if (p.length < 3) return iso || "—"; return parseInt(p[2], 10) + " " + (MONTH_ID[parseInt(p[1], 10) - 1] || "") + " " + p[0]; }
 function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(ch){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
 /* Aturan PIN BARU (daftar akun, Tambah Karyawan, edit PIN Data Marketing,
-   Ganti PIN): tepat 6 angka, tidak berurutan, tidak sama semua — sama
-   dengan penolakan PIN lemah di backend. Mengembalikan pesan kesalahan,
-   atau "" bila PIN boleh dipakai. Form login sengaja tidak memakai ini:
-   PIN lama karyawan tetap diterima apa adanya sampai diganti. */
+   Ganti PIN): minimal 8 karakter, kombinasi huruf dan angka (huruf boleh
+   besar maupun kecil). Mengembalikan pesan kesalahan, atau "" bila PIN
+   boleh dipakai. Form login sengaja tidak memakai ini: PIN lama karyawan
+   tetap diterima apa adanya sampai diganti. */
 function pinBaruError(pin){
   pin = String(pin || "");
-  if (!/^\d{6}$/.test(pin)) return "PIN harus tepat 6 angka.";
-  if (/^(\d)\1{5}$/.test(pin)) return "PIN tidak boleh sama semua (mis. 111111). Buat PIN 6 angka yang berbeda-beda.";
-  var naik = true, turun = true;
-  for (var i = 1; i < 6; i++){
-    var d = pin.charCodeAt(i) - pin.charCodeAt(i - 1);
-    if (d !== 1) naik = false;
-    if (d !== -1) turun = false;
-  }
-  if (naik || turun) return "PIN tidak boleh berurutan (mis. 123456 atau 654321). Buat PIN 6 angka yang tidak berurutan.";
+  if (pin.length < 8) return "PIN minimal 8 karakter, kombinasi huruf dan angka.";
+  if (!/[A-Za-z]/.test(pin)) return "PIN harus mengandung huruf (boleh huruf besar atau kecil), tidak boleh angka saja. PIN minimal 8 karakter, kombinasi huruf dan angka.";
+  if (!/\d/.test(pin)) return "PIN harus mengandung angka, tidak boleh huruf saja. PIN minimal 8 karakter, kombinasi huruf dan angka.";
   return "";
 }
 
@@ -3444,11 +3438,11 @@ function buildMkHome(){
   var gantiPin = '<div class="mk-card"><h3>Ganti PIN Login</h3>' +
     '<p class="mk-sub">Ganti PIN yang Anda pakai untuk masuk dashboard. PIN baru tersimpan ke spreadsheet dan langsung berlaku untuk login berikutnya.</p>' +
     '<form id="mk-pin-form" style="margin-top:10px"><div class="mk-row">' +
-    '<div class="mk-f"><label class="dm-label" for="gp-old">PIN Lama</label><input class="mk-in" id="gp-old" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN yang sekarang dipakai" required /></div>' +
-    '<div class="mk-f"><label class="dm-label" for="gp-new">PIN Baru (6 angka)</label><input class="mk-in" id="gp-new" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="PIN baru Anda" required /></div>' +
-    '<div class="mk-f"><label class="dm-label" for="gp-new2">Konfirmasi PIN Baru</label><input class="mk-in" id="gp-new2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="Ketik ulang PIN baru" required /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="gp-old">PIN Lama</label><input class="mk-in" id="gp-old" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="PIN yang sekarang dipakai" required /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="gp-new">PIN Baru (min. 8 karakter)</label><input class="mk-in" id="gp-new" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="PIN baru Anda" required /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="gp-new2">Konfirmasi PIN Baru</label><input class="mk-in" id="gp-new2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ketik ulang PIN baru" required /></div>' +
     '<button class="btn-blue" type="submit" id="gp-btn" style="flex:none">Simpan PIN Baru</button>' +
-    '</div><p class="pin-hint">PIN 6 angka, jangan berurutan.</p></form></div>';
+    '</div><p class="pin-hint">PIN minimal 8 karakter, kombinasi huruf dan angka.</p></form></div>';
 
   var mkRooms = {
     target: targetCard + akum + omzet,
@@ -4683,9 +4677,9 @@ function buildAddKaryawan(){
     '<div class="mk-row" style="margin-bottom:12px">' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-name">Nama Karyawan</label><input class="mk-in" id="dm-add-name" type="text" autocomplete="off" placeholder="mis. Sendi" value="' + escHtml(f.name) + '" /></div>' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-wa">Nomor WhatsApp</label><input class="mk-in" id="dm-add-wa" type="text" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" value="' + escHtml(f.wa) + '" /></div>' +
-    '<div class="mk-f"><label class="dm-label" for="dm-add-pin">PIN Login (6 angka)</label><input class="mk-in" id="dm-add-pin" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6 angka" value="' + escHtml(f.pin) + '" /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="dm-add-pin">PIN Login (min. 8 karakter)</label><input class="mk-in" id="dm-add-pin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Min. 8 karakter" value="' + escHtml(f.pin) + '" /></div>' +
     "</div>" +
-    '<p class="pin-hint" style="margin:-6px 0 12px">PIN 6 angka, jangan berurutan.</p>' +
+    '<p class="pin-hint" style="margin:-6px 0 12px">PIN minimal 8 karakter, kombinasi huruf dan angka.</p>' +
     '<div class="mk-row" style="margin-bottom:12px">' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-tunit">Target Unit / Bulan</label><input class="mk-in" id="dm-add-tunit" type="text" inputmode="numeric" autocomplete="off" placeholder="mis. 3" value="' + escHtml(f.targetUnit) + '" /></div>' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-trp">Target Omzet / Bulan (Rp)</label><input class="mk-in" id="dm-add-trp" type="text" inputmode="numeric" autocomplete="off" placeholder="mis. 500.000.000" value="' + escHtml(katPriceFmt(String(f.targetRp || "").replace(/\D/g, ""))) + '" /></div>' +
@@ -4704,7 +4698,7 @@ function wireDataMarketing(){
     });
   }
   bind("dm-add-wa", "wa");
-  bind("dm-add-pin", "pin", function(v){ return v.replace(/\D/g, "").slice(0, 6); });
+  bind("dm-add-pin", "pin");
   bind("dm-add-tunit", "targetUnit", function(v){ return v.replace(/\D/g, ""); });
   var nameIn = el("dm-add-name");
   if (nameIn) nameIn.addEventListener("input", function(){
@@ -4766,12 +4760,12 @@ function buildDataMarketing(){
       '<div style="font-size:12.5px;color:#5b6472;margin:2px 0 10px">Target ' + rpShort(+m.targetRp || 500000000) + " / " + (+m.targetUnit || 3) + " unit per bulan</div>" +
       '<div class="mk-row">' +
       '<div class="mk-f"><label class="dm-label" for="dm-phone-' + escHtml(m.id) + '">Nomor HP / WhatsApp</label><input class="mk-in" id="dm-phone-' + escHtml(m.id) + '" type="text" inputmode="tel" value="' + escHtml(phone) + '" placeholder="08xxxxxxxxxx" /></div>' +
-      '<div class="mk-f"><label class="dm-label" for="dm-pin-' + escHtml(m.id) + '">PIN Login Baru (6 angka)</label><input class="mk-in" id="dm-pin-' + escHtml(m.id) + '" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Kosongkan bila tidak diganti" /></div>' +
+      '<div class="mk-f"><label class="dm-label" for="dm-pin-' + escHtml(m.id) + '">PIN Login Baru (min. 8 karakter)</label><input class="mk-in" id="dm-pin-' + escHtml(m.id) + '" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Kosongkan bila tidak diganti" /></div>' +
       '<button class="btn-blue" type="button" data-act="saveMk" data-arg="' + escHtml(m.id) + '" style="flex:none">Simpan</button>' +
       "</div></div>";
   }).join("");
   return buildAddKaryawan() + '<div class="mk-card"><h3>Data Marketing</h3>' +
-    '<p class="mk-sub">Daftar semua marketing beserta nomor HP masing-masing. Ubah nomor HP, atau isi PIN baru untuk mereset PIN login marketing tersebut (kosongkan bila tidak diganti), lalu tekan Simpan. PIN 6 angka, jangan berurutan.</p>' +
+    '<p class="mk-sub">Daftar semua marketing beserta nomor HP masing-masing. Ubah nomor HP, atau isi PIN baru untuk mereset PIN login marketing tersebut (kosongkan bila tidak diganti), lalu tekan Simpan. PIN minimal 8 karakter, kombinasi huruf dan angka.</p>' +
     (items || '<p class="mk-empty">Belum ada data marketing.</p>') + "</div>";
 }
 

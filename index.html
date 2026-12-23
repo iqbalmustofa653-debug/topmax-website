@@ -1740,7 +1740,7 @@ function doRegister(){
   if (pin !== pin2) return fail("Pengulangan PIN tidak sama.");
   var btn = el("reg-btn");
   btn.disabled = true; btn.textContent = "Mendaftar…";
-  api("register", { name: name, wa: wa, pin: pin, code: code }).then(function(res){
+  api("register", { name: name, wa: wa, newPin: pin, code: code }).then(function(res){
     CRED = { role: "mk", cid: res.id, pin: pin };
     return api("login");
   }).then(function(res){
@@ -3661,14 +3661,14 @@ function saveMkRow(id, btn){
   if (newPin){
     var pinErr = pinBaruError(newPin);
     if (pinErr){ toast(pinErr); pn.focus(); return; }
-    payload.pin = newPin;
+    payload.newPin = newPin;
   }
   var restore = busyBtn(btn, "Menyimpan…");
   api("updateMk", payload).then(function(){
     var m = (LIVE.mk || []).filter(function(x){ return String(x.id) === String(id); })[0];
     if (m){ m.wa = payload.phone; m.phone = payload.phone; }
     renderDash();
-    toast(payload.pin ? "Data " + mkName(id) + " tersimpan dan PIN loginnya diganti." : "Data " + mkName(id) + " tersimpan di spreadsheet.");
+    toast(payload.newPin ? "Data " + mkName(id) + " tersimpan dan PIN loginnya diganti." : "Data " + mkName(id) + " tersimpan di spreadsheet.");
     bgReload();
   }).catch(function(e){ restore(); toast(e.message); });
 }
@@ -4726,7 +4726,7 @@ function dmAddSave(){
   if (dmNameTaken(name)){ toast("Nama " + name + " sudah ada di daftar marketing. Gunakan nama lain."); return; }
   var pinErr = pinBaruError(pin); if (pinErr){ toast(pinErr); var n2 = el("dm-add-pin"); if (n2) n2.focus(); return; }
   var payload = {
-    name: name, wa: wa, phone: wa, pin: pin,
+    name: name, wa: wa, phone: wa, newPin: pin,
     targetUnit: parseInt(String(dmAddForm.targetUnit || "").replace(/\D/g, ""), 10) || 0,
     targetRp: parseInt(String(dmAddForm.targetRp || "").replace(/\D/g, ""), 10) || 0
   };

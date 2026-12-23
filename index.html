@@ -1249,7 +1249,7 @@
     <div class="login-card">
       <img class="login-logo" src="assets/logo-320.webp" srcset="assets/logo-320.webp 320w, assets/logo.webp 720w" sizes="(max-width: 640px) 126px, 160px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
       <h1>Masuk Dashboard</h1>
-      <p class="sub">Area internal Topmax Car Indonesia. Masuk dengan PIN yang terdaftar di database showroom.</p>
+      <p class="sub">Area internal Topmax Car Indonesia. Masuk dengan PIN / kata sandi yang terdaftar di database showroom.</p>
       <div class="role-tabs" role="tablist">
         <button id="tab-owner" class="on" data-act="role" data-arg="owner">Owner</button>
         <button id="tab-marketing" data-act="role" data-arg="marketing">Marketing / Driver</button>
@@ -1261,8 +1261,8 @@
           <select id="login-name"><option value="">Memuat daftar nama…</option></select>
         </div>
         <div class="field">
-          <label for="login-pin">PIN</label>
-          <input type="password" id="login-pin" inputmode="numeric" autocomplete="current-password" placeholder="Masukkan PIN Anda" required />
+          <label for="login-pin">PIN / kata sandi</label>
+          <input type="password" id="login-pin" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Masukkan PIN / kata sandi Anda" required />
         </div>
         <button type="submit" class="btn btn-dark" id="login-btn" style="width:100%">Masuk ke Dashboard</button>
       </form>
@@ -1689,14 +1689,14 @@ function ensureNames(){
 function setLoginBusy(b){
   var btn = el("login-btn");
   btn.disabled = b;
-  btn.textContent = b ? "Memeriksa PIN…" : "Masuk ke Dashboard";
+  btn.textContent = b ? "Memeriksa PIN / kata sandi…" : "Masuk ke Dashboard";
 }
 el("login-form").addEventListener("submit", function(e){ e.preventDefault(); doLogin(); });
 function doLogin(){
   var err = el("login-err");
   err.classList.add("hidden");
   var pin = el("login-pin").value.trim();
-  if (!pin){ err.textContent = "Isi PIN Anda dulu."; err.classList.remove("hidden"); return; }
+  if (!pin){ err.textContent = "Isi PIN / kata sandi Anda dulu."; err.classList.remove("hidden"); return; }
   if (loginRole === "owner"){
     CRED = { role: "owner", pin: pin };
   } else {

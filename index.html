@@ -548,6 +548,48 @@
   .rules-list li{display:flex;gap:11px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed #eadfae;font-size:14.5px;font-weight:600;color:#171a21;line-height:1.45}
   .rules-list li:last-child{border-bottom:0;padding-bottom:2px}
   .rules-list .rn{flex:none;width:22px;height:22px;border-radius:7px;background:#171a21;color:#f5c542;font-family:"Archivo",sans-serif;font-weight:900;font-size:12.5px;display:grid;place-items:center;margin-top:1px}
+  /* ---------- Scoring Kedisiplinan (Ringkasan owner/supervisor & kartu marketing) ---------- */
+  .score-row{display:grid;grid-template-columns:34px 1fr auto;gap:14px;align-items:start;padding:16px 0;border-bottom:1px dashed #e2e7f0}
+  .score-row:last-of-type{border-bottom:0}
+  .score-rank{width:34px;height:34px;border-radius:50%;background:#eef2f9;color:#333a45;font-family:"Archivo",sans-serif;font-weight:900;font-size:15px;display:grid;place-items:center;margin-top:2px}
+  .score-row.top .score-rank{background:#171a21;color:#f5c542}
+  .score-name{font-weight:800;font-size:16px;color:#171a21;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .score-pill{font-size:11.5px;font-weight:900;letter-spacing:.02em;padding:4px 11px;border-radius:999px;white-space:nowrap}
+  .score-pill.sg{background:#e2f2e7;color:#1e7d46}
+  .score-pill.sa{background:#f3d67a;color:#5c4300}
+  .score-pill.sy{background:#fde68a;color:#854d0e}
+  .score-pill.sr{background:#fbe7e4;color:#b3352c}
+  .score-big{font-family:"Archivo",sans-serif;font-size:38px;font-weight:900;line-height:1;text-align:right}
+  .score-big small{display:block;font-size:11px;font-weight:800;color:#7d838d;letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
+  .score-big.sg{color:#1e7d46}.score-big.sa{color:#b8860b}.score-big.sy{color:#d97706}.score-big.sr{color:#d92d20}
+  .score-bar{height:8px;background:#e6ebf5;border-radius:99px;overflow:hidden;margin:9px 0 8px;max-width:420px}
+  .score-bar i{display:block;height:100%;border-radius:99px}
+  .score-bar i.sg{background:#1e9e57}.score-bar i.sa{background:#c9a227}.score-bar i.sy{background:#eab308}.score-bar i.sr{background:#e5484d}
+  .score-detail{font-size:13.5px;color:#5b6472;line-height:1.65}
+  .score-detail b{color:#171a21}
+  .score-detail .minus{color:#b3352c;font-weight:800}
+  .score-detail .plus{color:#1e7d46;font-weight:800}
+  .score-today{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+  .score-chip{font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px;background:#eef1f6;color:#4c5158}
+  .score-chip.ok{background:#e2f2e7;color:#1e7d46}
+  .score-chip.no{background:#fbe7e4;color:#b3352c}
+  .score-rules{margin-top:14px;background:#f7f9fc;border:1px solid #e7ebf2;border-radius:12px;padding:13px 16px;font-size:13.5px;color:#333a45;line-height:1.65}
+  .score-rules b{color:#171a21}
+  .score-mine{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start}
+  .score-mine .score-big{font-size:56px;text-align:left}
+  .score-lines{margin:4px 0 0}
+  .score-line{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px dashed #e7ebf2;font-size:14px;color:#333a45}
+  .score-line:last-child{border-bottom:0}
+  .score-line .amt{font-weight:900;white-space:nowrap;color:#171a21}
+  .score-line .amt.minus{color:#b3352c}
+  .score-line .amt.plus{color:#1e7d46}
+  @media (max-width:640px){
+    .score-row{grid-template-columns:30px 1fr auto;gap:10px}
+    .score-rank{width:30px;height:30px;font-size:13.5px}
+    .score-big{font-size:30px}
+    .score-mine{grid-template-columns:1fr;gap:12px}
+    .score-mine .score-big{font-size:48px}
+  }
 
   /* ---------- Owner dashboard — gaya Apps Script (terang, kartu putih) ---------- */
   .ow-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:16px}
@@ -3340,6 +3382,160 @@ function buildRulesCard(){
     '<ul class="rules-list">' + items.map(function(x, i){ return '<li><span class="rn">' + (i + 1) + "</span><span>" + x + "</span></li>"; }).join("") + "</ul></div>";
 }
 
+/* ================= SCORING KEDISIPLINAN =================
+   Skor bulan berjalan per marketing, dihitung murni dari data yang sudah
+   termuat (log konten/live, prospek, penjualan) — tanpa panggilan server
+   tambahan. Mulai 100 poin. Hari yang sudah lewat (sebelum hari ini):
+   konten TikTok kurang dari 3 = -5, tanpa prospek baru = -3, tanpa
+   laporan live = -2. Hari ini hanya status berjalan, belum mengurangi.
+   Bonus: penjualan ACC/Lunas +10 per unit bulan ini; streak 7 hari
+   berturut-turut semua tugas lengkap +10 (sekali per bulan). Skor akhir
+   dibatasi 0-120. Jumlah konten memakai yang terbesar antara angka
+   konten dan jumlah link tercatat, supaya yang rajin mengisi salah satu
+   cara input tidak dirugikan. */
+function scoreLabel(score){
+  if (score >= 90) return { text: "Sangat Disiplin", cls: "sg" };
+  if (score >= 75) return { text: "Disiplin", cls: "sa" };
+  if (score >= 60) return { text: "Perlu Perhatian", cls: "sy" };
+  return { text: "Kurang Disiplin", cls: "sr" };
+}
+function scoreFor(m){
+  var ym = ymOf(0), t = todayStr(), todayD = new Date().getDate();
+  var mid = String(m.id);
+  var kontenByDay = {}, liveByDay = {}, prByDay = {};
+  (LIVE.logs || []).forEach(function(l){
+    if (String(l.mid) !== mid) return;
+    var ds = String(l.date || "").slice(0, 10);
+    if (ds.indexOf(ym) !== 0) return;
+    var c = Math.max(+l.content || 0, (l.links || []).length);
+    kontenByDay[ds] = Math.max(kontenByDay[ds] || 0, c);
+    if (l.live) liveByDay[ds] = true;
+  });
+  (LIVE.lv || []).forEach(function(v){
+    if (String(v.mid) !== mid) return;
+    var ds = String(v.date || "").slice(0, 10);
+    if (ds.indexOf(ym) === 0) liveByDay[ds] = true;
+  });
+  (LIVE.pr || []).forEach(function(p){
+    if (String(p.mid) !== mid) return;
+    var ds = String(p.date || "").slice(0, 10);
+    if (ds.indexOf(ym) === 0) prByDay[ds] = (prByDay[ds] || 0) + 1;
+  });
+  function dayOk(ds){
+    return { konten: kontenByDay[ds] || 0, prospek: prByDay[ds] || 0, live: !!liveByDay[ds] };
+  }
+  var missKonten = 0, missProspek = 0, missLive = 0;
+  var run = 0, bestRun = 0;
+  for (var d = 1; d < todayD; d++){
+    var ds = ym + "-" + pad2(d), st = dayOk(ds);
+    if (st.konten < 3) missKonten++;
+    if (st.prospek < 1) missProspek++;
+    if (!st.live) missLive++;
+    if (st.konten >= 3 && st.prospek >= 1 && st.live){ run++; if (run > bestRun) bestRun = run; }
+    else run = 0;
+  }
+  var today = dayOk(t);
+  var todayComplete = today.konten >= 3 && today.prospek >= 1 && today.live;
+  if (todayComplete && run + 1 > bestRun) bestRun = run + 1;
+  var unitBonus = (LIVE.sales || []).filter(function(s){
+    if (String(s.mid) !== mid) return false;
+    if (String(s.date || "").slice(0, 10).indexOf(ym) !== 0) return false;
+    var st2 = saleStatus(s);
+    return st2 === "ACC" || st2 === "Lunas";
+  }).length;
+  var deduct = missKonten * 5 + missProspek * 3 + missLive * 2;
+  var bonusSales = unitBonus * 10;
+  var bonusStreak = bestRun >= 7 ? 10 : 0;
+  var raw = 100 - deduct + bonusSales + bonusStreak;
+  var score = Math.max(0, Math.min(120, raw));
+  return { m: m, score: score, raw: raw, label: scoreLabel(score),
+    missKonten: missKonten, missProspek: missProspek, missLive: missLive,
+    deduct: deduct, unitBonus: unitBonus, bonusSales: bonusSales,
+    bestRun: bestRun, bonusStreak: bonusStreak,
+    today: today, todayComplete: todayComplete, pastDays: Math.max(0, todayD - 1) };
+}
+function scoreAll(){
+  var list = (LIVE.mk || []).map(scoreFor);
+  list.sort(function(a, b){
+    return (b.score - a.score) || (a.deduct - b.deduct) ||
+      String(a.m.name).localeCompare(String(b.m.name));
+  });
+  list.forEach(function(x){
+    x.rank = 1 + list.filter(function(y){ return y.score > x.score; }).length;
+    x.total = list.length;
+  });
+  return list;
+}
+function scoreTodayChips(x){
+  var td = x.today;
+  return '<div class="score-today">' +
+    '<span class="score-chip ' + (td.konten >= 3 ? "ok" : "no") + '">Hari ini &middot; Konten ' + td.konten + "/3" + (td.konten >= 3 ? " &#10003;" : "") + "</span>" +
+    '<span class="score-chip ' + (td.prospek >= 1 ? "ok" : "no") + '">Prospek ' + (td.prospek >= 1 ? "sudah (" + td.prospek + ") &#10003;" : "belum") + "</span>" +
+    '<span class="score-chip ' + (td.live ? "ok" : "no") + '">Live ' + (td.live ? "sudah &#10003;" : "belum") + "</span></div>";
+}
+function scoreDetailLine(x){
+  var parts = ["Awal <b>100</b>"];
+  parts.push('Konten <span class="minus">&minus;' + (x.missKonten * 5) + "</span> (" + x.missKonten + " hari)");
+  parts.push('Prospek <span class="minus">&minus;' + (x.missProspek * 3) + "</span> (" + x.missProspek + " hari)");
+  parts.push('Live <span class="minus">&minus;' + (x.missLive * 2) + "</span> (" + x.missLive + " hari)");
+  parts.push('Penjualan <span class="plus">+' + x.bonusSales + "</span> (" + x.unitBonus + " unit ACC/Lunas)");
+  parts.push(x.bonusStreak
+    ? 'Streak 7 hari <span class="plus">+10</span>'
+    : "Streak terpanjang " + x.bestRun + "/7 hari");
+  if (x.raw !== x.score) parts.push("dibatasi 0&ndash;120");
+  return '<div class="score-detail">' + parts.join(" &middot; ") + "</div>";
+}
+function scoreRulesHtml(){
+  return '<div class="score-rules"><b>Cara hitung (bulan berjalan, mulai 100 poin):</b> ' +
+    "hari yang sudah lewat &mdash; konten TikTok kurang dari 3 <b>&minus;5</b>, tidak ada prospek baru <b>&minus;3</b>, " +
+    "tidak ada laporan live <b>&minus;2</b>. Tugas hari ini belum mengurangi poin sampai hari berganti. " +
+    "Bonus: penjualan <b>ACC/Lunas +10</b> per unit, streak 7 hari berturut-turut semua tugas lengkap <b>+10</b>. " +
+    "Skor dibatasi 0&ndash;120: 90&ndash;120 Sangat Disiplin, 75&ndash;89 Disiplin, 60&ndash;74 Perlu Perhatian, di bawah 60 Kurang Disiplin.</div>";
+}
+function buildScorePanel(){
+  var fml = fullMonthLabel(ymOf(0));
+  var list = scoreAll();
+  var rows = list.map(function(x){
+    return '<div class="score-row' + (x.rank === 1 ? " top" : "") + '">' +
+      '<div class="score-rank">' + x.rank + "</div>" +
+      '<div><div class="score-name">' + escHtml(x.m.name) +
+        '<span class="score-pill ' + x.label.cls + '">' + x.label.text + "</span></div>" +
+        '<div class="score-bar"><i class="' + x.label.cls + '" style="width:' + Math.round(x.score / 120 * 100) + '%"></i></div>' +
+        scoreDetailLine(x) + scoreTodayChips(x) + "</div>" +
+      '<div class="score-big ' + x.label.cls + '">' + x.score + "<small>poin</small></div></div>";
+  }).join("");
+  return '<div class="mk-card"><h3>Scoring Kedisiplinan &mdash; ' + fml + "</h3>" +
+    '<p class="mk-sub">Peringkat kedisiplinan marketing dari log konten, prospek, live, dan penjualan bulan ini. ' +
+    "Pengurangan hanya dari hari yang sudah lewat; status hari ini masih berjalan.</p>" +
+    (rows || '<p class="mk-empty">Belum ada data marketing.</p>') + scoreRulesHtml() + "</div>";
+}
+function buildMyScoreCard(){
+  var list = scoreAll();
+  var mine = list.filter(function(x){ return CRED && String(x.m.id) === String(CRED.cid); })[0];
+  if (!mine) return "";
+  var fml = fullMonthLabel(ymOf(0));
+  function line(label, amt, cls){
+    return '<div class="score-line"><span>' + label + '</span><span class="amt' + (cls ? " " + cls : "") + '">' + amt + "</span></div>";
+  }
+  var lines =
+    line("Poin awal bulan", "100") +
+    line("Konten kurang dari 3 (" + mine.missKonten + " hari &times; &minus;5)", "&minus;" + (mine.missKonten * 5), mine.missKonten ? "minus" : "") +
+    line("Tanpa prospek baru (" + mine.missProspek + " hari &times; &minus;3)", "&minus;" + (mine.missProspek * 3), mine.missProspek ? "minus" : "") +
+    line("Tanpa laporan live (" + mine.missLive + " hari &times; &minus;2)", "&minus;" + (mine.missLive * 2), mine.missLive ? "minus" : "") +
+    line("Bonus penjualan ACC/Lunas (" + mine.unitBonus + " unit &times; +10)", "+" + mine.bonusSales, mine.bonusSales ? "plus" : "") +
+    line(mine.bonusStreak ? "Bonus streak 7 hari lengkap" : "Streak terpanjang " + mine.bestRun + "/7 hari (bonus +10 bila mencapai 7)",
+      mine.bonusStreak ? "+10" : "0", mine.bonusStreak ? "plus" : "") +
+    (mine.raw !== mine.score ? line("Dibatasi rentang 0&ndash;120", String(mine.score)) : "");
+  return '<div class="mk-card"><h3>Scoring Kedisiplinan Saya &mdash; ' + fml + "</h3>" +
+    '<div class="score-mine"><div><div class="score-big ' + mine.label.cls + '">' + mine.score + "<small>poin</small></div>" +
+    '<div style="margin-top:9px"><span class="score-pill ' + mine.label.cls + '">' + mine.label.text + "</span></div>" +
+    '<p class="mk-sub" style="margin-top:9px">Peringkat <b>#' + mine.rank + "</b> dari " + mine.total + " marketing</p></div>" +
+    '<div><div class="score-bar" style="max-width:none;margin-top:2px"><i class="' + mine.label.cls + '" style="width:' + Math.round(mine.score / 120 * 100) + '%"></i></div>' +
+    '<div class="score-lines">' + lines + "</div>" + scoreTodayChips(mine) +
+    '<p class="mk-sub" style="margin-top:8px">Tugas hari ini belum mengurangi poin &mdash; lengkapi sebelum hari berganti supaya skor tidak turun besok.</p>' +
+    "</div></div>" + scoreRulesHtml() + "</div>";
+}
+
 function buildMkHome(){
   var rec = myRecord();
   var targetRp = rec ? (+rec.targetRp || 500000000) : 500000000;
@@ -3481,7 +3677,7 @@ function buildMkHome(){
     '</div><p class="pin-hint">PIN minimal 8 karakter, kombinasi huruf dan angka.</p></form></div>';
 
   var mkRooms = {
-    target: targetCard + akum + omzet,
+    target: targetCard + buildMyScoreCard() + akum + omzet,
     konten: tugas,
     live: liveCard,
     affiliate: aff,
@@ -3893,7 +4089,7 @@ function buildOwnerHome(){
   }
 
   var owRooms = {
-    target: kpis + accNote + '<div class="mk-grid">' + proyeksi + motmCard + "</div>" + leaderboard + charts,
+    target: kpis + accNote + '<div class="mk-grid">' + proyeksi + motmCard + "</div>" + leaderboard + buildScorePanel() + charts,
     konten: kalender + kontenVs + ttCard,
     live: liveCard,
     affiliate: affCard

@@ -1,24 +1,20 @@
 <!doctype html>
-<!-- Halaman /login — dihasilkan dari index.html (kode login & dashboard yang sama persis)
-     dengan penyesuaian path ../, meta noindex, dan form login langsung terbuka.
-     Bila kode dashboard di index.html berubah, hasilkan ulang file ini dari index.html. -->
 <html lang="id">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="robots" content="noindex, nofollow" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" type="image/png" href="/favicon.png" />
 <link rel="preload" as="image" href="../assets/logo-320.webp" />
-<link rel="preload" as="image" fetchpriority="high" href="../assets/hero-1600.webp" imagesrcset="../assets/hero-400.webp 400w, ../assets/hero-800.webp 800w, ../assets/hero-1600.webp 1600w" imagesizes="100vw" />
-<title>Login Dashboard — Topmax Car Indonesia</title>
-<meta name="description" content="Area internal Topmax Car Indonesia — login owner, supervisor, dan marketing untuk masuk ke dashboard penjualan." />
+<link rel="preload" as="image" fetchpriority="high" href="../assets/hero-1600.webp" imagesrcset="../assets/hero-400.webp 400w, assets/hero-800.webp 800w, assets/hero-1600.webp 1600w" imagesizes="100vw" />
+<title>Topmax Car Indonesia — Jual Mobil Bekas Kediri | Showroom Mobil Premium</title>
+<meta name="description" content="Topmax Car Indonesia — showroom mobil bekas berkualitas di Kediri. Unit lolos inspeksi 175 titik, bisa cash, kredit DP ringan, atau tukar tambah. Kunjungi showroom di Jl. Erlangga 2, Katang, Kediri." />
 <meta name="keywords" content="mobil bekas Kediri, showroom mobil Kediri, jual mobil bekas Kediri, Topmax Car Indonesia" />
-<link rel="canonical" href="https://www.topmaxcarindonesia.com/login/" />
+<link rel="canonical" href="https://www.topmaxcarindonesia.com/" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Topmax Car Indonesia — Jual Mobil Bekas Kediri | Showroom Mobil Premium" />
-<meta property="og:description" content="Area internal Topmax Car Indonesia — login owner, supervisor, dan marketing untuk masuk ke dashboard penjualan." />
-<meta property="og:url" content="https://www.topmaxcarindonesia.com/login/" />
+<meta property="og:description" content="Topmax Car Indonesia — showroom mobil bekas berkualitas di Kediri. Unit lolos inspeksi 175 titik, bisa cash, kredit DP ringan, atau tukar tambah. Kunjungi showroom di Jl. Erlangga 2, Katang, Kediri." />
+<meta property="og:url" content="https://www.topmaxcarindonesia.com/" />
 <meta property="og:site_name" content="Topmax Car Indonesia" />
 <meta property="og:locale" content="id_ID" />
 <meta property="og:image" content="https://www.topmaxcarindonesia.com/og-image.jpg" />
@@ -27,7 +23,7 @@
 <meta property="og:image:alt" content="Topmax Car Indonesia — Showroom Mobil Bekas Berkualitas di Kediri" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Topmax Car Indonesia — Jual Mobil Bekas Kediri | Showroom Mobil Premium" />
-<meta name="twitter:description" content="Area internal Topmax Car Indonesia — login owner, supervisor, dan marketing untuk masuk ke dashboard penjualan." />
+<meta name="twitter:description" content="Topmax Car Indonesia — showroom mobil bekas berkualitas di Kediri. Unit lolos inspeksi 175 titik, bisa cash, kredit DP ringan, atau tukar tambah. Kunjungi showroom di Jl. Erlangga 2, Katang, Kediri." />
 <meta name="twitter:image" content="https://www.topmaxcarindonesia.com/og-image.jpg" />
 <meta name="twitter:image:alt" content="Topmax Car Indonesia — Showroom Mobil Bekas Berkualitas di Kediri" />
 <script type="application/ld+json">
@@ -507,6 +503,7 @@
   .mk-grid .mk-card{margin-bottom:0}
   .mk-card h3{font-size:16.5px;font-weight:800;color:#171a21;display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:"Archivo",sans-serif}
   .mk-sub{color:#5b6472;font-size:13.5px;margin:0 0 6px}
+  .pin-hint{font-size:12px;color:#5b6472;margin:6px 0 0}
   .mk-hr{border:0;border-top:1px solid #e7ebf2;margin:14px 0}
   .btn-blue{background:#2563eb;color:#fff;border:0;border-radius:10px;padding:10px 20px;font-weight:800;cursor:pointer;font-size:14.5px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:2.75rem}
   .btn-blue:hover{background:#1e50c8}
@@ -898,11 +895,11 @@
 <body>
 
 <!-- ================= PUBLIC WEBSITE ================= -->
-<div id="view-public" class="hidden">
+<div id="view-public">
   <header class="topbar">
     <div class="wrap topbar-in">
-      <a class="brand" href="../">
-        <img class="brand-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, ../assets/logo.webp 720w" sizes="(max-width: 820px) 90px, 120px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
+      <a class="brand" href="./">
+        <img class="brand-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, assets/logo.webp 720w" sizes="(max-width: 820px) 90px, 120px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
         <span>
           <span class="brand-name">Topmax <span>Car</span></span><br />
           <span class="brand-sub">Indonesia &middot; Kediri</span>
@@ -912,18 +909,18 @@
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <nav class="navlinks" id="navlinks">
-      <a href="../" class="on" aria-current="page">Beranda</a>
-      <a href="../katalog/">Katalog</a>
-      <a href="../artikel/">Artikel</a>
-      <a href="../simulasi-kredit/">Simulasi Kredit</a>
-      <a href="../tentang/">Tentang Kami</a>
-      <a href="../kontak/">Kontak</a>
+      <a href="./" class="on" aria-current="page">Beranda</a>
+      <a href="katalog/">Katalog</a>
+      <a href="artikel/">Artikel</a>
+      <a href="simulasi-kredit/">Simulasi Kredit</a>
+      <a href="tentang/">Tentang Kami</a>
+      <a href="kontak/">Kontak</a>
     </nav>
     </div>
   </header>
 
   <section class="hero">
-    <img class="hero-img" src="../assets/hero-1600.webp" srcset="../assets/hero-400.webp 400w, ../assets/hero-800.webp 800w, ../assets/hero-1600.webp 1600w" sizes="100vw" width="1600" height="533" alt="Deretan mobil premium di dalam showroom Topmax Car Indonesia" loading="eager" fetchpriority="high" decoding="async" />
+    <img class="hero-img" src="../assets/hero-1600.webp" srcset="../assets/hero-400.webp 400w, assets/hero-800.webp 800w, assets/hero-1600.webp 1600w" sizes="100vw" width="1600" height="533" alt="Deretan mobil premium di dalam showroom Topmax Car Indonesia" loading="eager" fetchpriority="high" decoding="async" />
     <div class="hero-shade"></div>
     <div class="wrap">
       <div class="hero-in">
@@ -931,8 +928,8 @@
         <h1>Mobil Impian,<br />Kondisi <em>Terjamin</em>,<br />Proses Tanpa Ribet</h1>
         <p>Topmax Car Indonesia menghadirkan unit pilihan yang sudah lolos inspeksi menyeluruh. Bisa cash, kredit dengan DP ringan, atau tukar tambah mobil lama Anda.</p>
         <div class="hero-cta">
-          <a class="btn btn-gold" href="../katalog/">Lihat Katalog Mobil</a>
-          <a class="btn btn-light" href="../simulasi-kredit/">Hitung Simulasi Kredit</a>
+          <a class="btn btn-gold" href="katalog/">Lihat Katalog Mobil</a>
+          <a class="btn btn-light" href="simulasi-kredit/">Hitung Simulasi Kredit</a>
         </div>
         <div class="hero-stats">
           <div class="hstat"><b>60+</b><span>Unit Tersedia</span></div>
@@ -963,7 +960,7 @@
         </div>
       </div>
       <div class="grid-cars" id="car-grid"></div>
-      <div class="sec-more"><a class="btn btn-gold" href="../katalog/">Lihat Semua Katalog</a></div>
+      <div class="sec-more"><a class="btn btn-gold" href="katalog/">Lihat Semua Katalog</a></div>
     </div>
   </section>
 
@@ -1169,34 +1166,34 @@
       </div>
       <div class="grid-art">
         <article class="art-card">
-          <div class="art-photo"><img width="800" height="500" src="../assets/bmw-f30-800.webp" srcset="../assets/bmw-f30-400.webp 400w, ../assets/bmw-f30-800.webp 800w, ../assets/bmw-f30-1200.webp 1200w" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px" alt="BMW F30 A/T 2017 warna Hijau Tua di Topmax Car Indonesia" loading="lazy" decoding="async" /></div>
+          <div class="art-photo"><img width="800" height="500" src="../assets/brio-800.webp" srcset="../assets/brio-400.webp 400w, assets/brio-800.webp 800w, assets/brio-1200.webp 1200w" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px" alt="Brio E 1.2 CVT Matic 2019 warna Putih di Topmax Car Indonesia" loading="lazy" decoding="async" /></div>
+          <div class="art-body">
+            <div class="art-date">21 Desember 2026</div>
+            <h3><a href="artikel/mobil-bekas-matic-kediri/">Mobil Bekas Matic Kediri: Pilihan Stok Topmax Car Indonesia per Budget</a></h3>
+            <p>Pilihan mobil bekas matic di Kediri dari stok nyata Topmax mulai Rp95 juta per kelas budget, cara cek transmisi matic bekas, semua harga nego, bisa kredit &amp; tukar tambah.</p>
+            <a class="btn btn-gold btn-sm" href="artikel/mobil-bekas-matic-kediri/">Baca Artikel</a>
+          </div>
+        </article>
+        <article class="art-card">
+          <div class="art-photo"><img width="800" height="500" src="../assets/bmw-f30-800.webp" srcset="../assets/bmw-f30-400.webp 400w, assets/bmw-f30-800.webp 800w, assets/bmw-f30-1200.webp 1200w" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px" alt="BMW F30 A/T 2017 warna Hijau Tua di Topmax Car Indonesia" loading="lazy" decoding="async" /></div>
           <div class="art-body">
             <div class="art-date">18 Desember 2026</div>
-            <h3><a href="../artikel/harga-mobil-bekas-kediri/">Harga Mobil Bekas Kediri: Daftar Harga Stok Topmax Car Indonesia per Kelas Budget</a></h3>
+            <h3><a href="artikel/harga-mobil-bekas-kediri/">Harga Mobil Bekas Kediri: Daftar Harga Stok Topmax Car Indonesia per Kelas Budget</a></h3>
             <p>Daftar harga mobil bekas Kediri dari stok nyata Topmax per kelas budget: di bawah Rp120 juta, Rp150–200 juta, dan di atas Rp200 juta. Semua harga nego, bisa kredit &amp; tukar tambah.</p>
-            <a class="btn btn-gold btn-sm" href="../artikel/harga-mobil-bekas-kediri/">Baca Artikel</a>
+            <a class="btn btn-gold btn-sm" href="artikel/harga-mobil-bekas-kediri/">Baca Artikel</a>
           </div>
         </article>
         <article class="art-card">
-          <div class="art-photo"><img width="800" height="500" src="../assets/grandmax-800.webp" srcset="../assets/grandmax-400.webp 400w, ../assets/grandmax-800.webp 800w, ../assets/grandmax-1200.webp 1200w" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px" alt="Foto Daihatsu Grand Max D 1.3 AC Manual 2018 warna Hitam di showroom Topmax Car Indonesia Kediri" loading="lazy" decoding="async" /></div>
+          <div class="art-photo"><img width="800" height="500" src="../assets/grandmax-800.webp" srcset="../assets/grandmax-400.webp 400w, assets/grandmax-800.webp 800w, assets/grandmax-1200.webp 1200w" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px" alt="Foto Daihatsu Grand Max D 1.3 AC Manual 2018 warna Hitam di showroom Topmax Car Indonesia Kediri" loading="lazy" decoding="async" /></div>
           <div class="art-body">
             <div class="art-date">15 Desember 2026</div>
-            <h3><a href="../artikel/jual-beli-mobil-bekas-kediri/">Jual Beli Mobil Bekas Kediri: Beli, Jual, dan Tukar Tambah di Topmax Car Indonesia</a></h3>
+            <h3><a href="artikel/jual-beli-mobil-bekas-kediri/">Jual Beli Mobil Bekas Kediri: Beli, Jual, dan Tukar Tambah di Topmax Car Indonesia</a></h3>
             <p>Mau beli, jual, atau tukar tambah mobil bekas di Kediri? Stok nyata harga nego mulai Rp110 juta, Topmax juga membeli mobil bekas Anda. Showroom Katang &amp; Grogol.</p>
-            <a class="btn btn-gold btn-sm" href="../artikel/jual-beli-mobil-bekas-kediri/">Baca Artikel</a>
-          </div>
-        </article>
-        <article class="art-card">
-          <div class="art-photo"><img width="800" height="500" src="../assets/hero-800.webp" srcset="../assets/hero-400.webp 400w, ../assets/hero-800.webp 800w, ../assets/hero-1600.webp 1600w" sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) calc(50vw - 31px), 366px" alt="Deretan mobil di showroom Topmax Car Indonesia, Kediri" loading="lazy" decoding="async" /></div>
-          <div class="art-body">
-            <div class="art-date">12 Desember 2026</div>
-            <h3><a href="../artikel/showroom-mobil-bekas-kediri/">Showroom Mobil Bekas Kediri: Panduan Memilih dan Stok Topmax Car Indonesia</a></h3>
-            <p>Mencari showroom mobil bekas di Kediri? Cek stok nyata dan harga nego di Topmax Car Indonesia, Katang, Ngasem — bisa cek unit langsung, cash atau kredit.</p>
-            <a class="btn btn-gold btn-sm" href="../artikel/showroom-mobil-bekas-kediri/">Baca Artikel</a>
+            <a class="btn btn-gold btn-sm" href="artikel/jual-beli-mobil-bekas-kediri/">Baca Artikel</a>
           </div>
         </article>
       </div>
-      <div class="sec-more"><a class="btn btn-ghost" href="../artikel/">Lihat Semua Artikel</a></div>
+      <div class="sec-more"><a class="btn btn-ghost" href="artikel/">Lihat Semua Artikel</a></div>
     </div>
   </section>
 
@@ -1216,19 +1213,19 @@
       <div class="foot-grid">
         <div style="max-width:320px">
           <div class="brand" style="margin-bottom:14px">
-            <img class="foot-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, ../assets/logo.webp 720w" sizes="(max-width: 640px) 107px, 146px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
+            <img class="foot-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, assets/logo.webp 720w" sizes="(max-width: 640px) 107px, 146px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
             <span><span class="brand-name">Topmax <span>Car</span></span><br /><span class="brand-sub">Indonesia &middot; Kediri</span></span>
           </div>
           <p style="font-size:14.5px;margin:0">Showroom mobil premium pilihan di Kediri. Unit terinspeksi, surat jelas, proses cash/kredit/tukar tambah dibantu sampai beres.</p>
         </div>
         <div>
           <h4>Navigasi</h4>
-          <a href="../">Beranda</a>
-          <a href="../katalog/">Katalog</a>
-          <a href="../artikel/">Artikel</a>
-          <a href="../simulasi-kredit/">Simulasi Kredit</a>
-          <a href="../tentang/">Tentang Kami</a>
-          <a href="../kontak/">Kontak</a>
+          <a href="./">Beranda</a>
+          <a href="katalog/">Katalog</a>
+          <a href="artikel/">Artikel</a>
+          <a href="simulasi-kredit/">Simulasi Kredit</a>
+          <a href="tentang/">Tentang Kami</a>
+          <a href="kontak/">Kontak</a>
         </div>
       </div>
       <div class="foot-bottom">
@@ -1247,10 +1244,10 @@
 <div id="car-modal" class="hidden"></div>
 
 <!-- ================= LOGIN ================= -->
-<div id="view-login">
+<div id="view-login" class="hidden">
   <div class="login-wrap">
     <div class="login-card">
-      <img class="login-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, ../assets/logo.webp 720w" sizes="(max-width: 640px) 126px, 160px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
+      <img class="login-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, assets/logo.webp 720w" sizes="(max-width: 640px) 126px, 160px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
       <h1>Masuk Dashboard</h1>
       <p class="sub">Area internal Topmax Car Indonesia. Masuk dengan PIN yang terdaftar di database showroom.</p>
       <div class="role-tabs" role="tablist">
@@ -1281,12 +1278,13 @@
           <input type="text" id="reg-wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" />
         </div>
         <div class="field">
-          <label for="reg-pin">Buat PIN (4–6 angka)</label>
-          <input type="password" id="reg-pin" inputmode="numeric" placeholder="PIN baru Anda" />
+          <label for="reg-pin">Buat PIN (6 angka)</label>
+          <input type="password" id="reg-pin" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="PIN baru Anda" />
+          <div class="hint">PIN 6 angka, jangan berurutan.</div>
         </div>
         <div class="field">
           <label for="reg-pin2">Ulangi PIN</label>
-          <input type="password" id="reg-pin2" inputmode="numeric" placeholder="Ketik ulang PIN" />
+          <input type="password" id="reg-pin2" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="Ketik ulang PIN" />
         </div>
         <div class="field">
           <label for="reg-code">Kode Pendaftaran</label>
@@ -1294,7 +1292,7 @@
         </div>
         <button class="btn btn-gold" id="reg-btn" style="width:100%" data-act="register">Daftar &amp; Masuk</button>
       </div>
-      <a class="back-link back-tight" href="../" style="text-decoration:none">&larr; Kembali ke website</a>
+      <button class="back-link back-tight" data-act="public">&larr; Kembali ke website</button>
     </div>
   </div>
 </div>
@@ -1305,7 +1303,7 @@
     <div class="dash-top">
       <div class="wrap dash-top-in">
         <a class="brand dash-brand" href="#" data-act="noop">
-          <img class="dash-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, ../assets/logo.webp 720w" sizes="(max-width: 820px) 83px, 116px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
+          <img class="dash-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, assets/logo.webp 720w" sizes="(max-width: 820px) 83px, 116px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
           <span class="dash-brand-text"><span class="brand-name" style="color:#ffd23f">Topmax <span style="color:#f4f1e8">Car</span></span><span class="brand-sub" style="color:#c9bfa0;margin-top:3px">Dashboard Internal &middot; Kediri</span></span>
         </a>
         <div class="user-chip">
@@ -1317,7 +1315,7 @@
     </div>
     <div class="wrap" style="padding-bottom:56px">
       <div class="dash-hero">
-        <img class="dash-hero-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, ../assets/logo.webp 720w" sizes="(max-width: 820px) 120px, 180px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
+        <img class="dash-hero-logo" src="../assets/logo-320.webp" srcset="../assets/logo-320.webp 320w, assets/logo.webp 720w" sizes="(max-width: 820px) 120px, 180px" width="720" height="434" alt="Logo Topmax Car Indonesia" />
         <div>
           <h2>Topmax <em>Car</em> Indonesia</h2>
           <p>Dashboard internal showroom — pantau penjualan, prospek, konten &amp; affiliate dalam satu tempat.</p>
@@ -1337,10 +1335,10 @@
 <script>
 /* ================= DATA ================= */
 var CARS = [
-  { id:1, name:"APV 1.5 GL", year:2016, price:110000000, cat:["MPV"], img:"assets/apv-800.webp", imgBig:"assets/apv-1200.webp", imgset:"assets/apv-400.webp 400w, assets/apv-800.webp 800w, assets/apv-1200.webp 1200w", km:"-", trans:"Manual", fuel:"-", color:"Silver", engine:"1.500 cc", seat:"-", status:"Ready", desc:"Minivan keluarga Suzuki APV 1.5 GL transmisi manual, warna Silver. Harga masih bisa nego — hubungi tim marketing untuk info lengkap, cek unit, dan test drive di showroom Kediri." },
-  { id:2, name:"Grand Max D 1.3 AC", year:2018, price:115000000, cat:["MPV"], img:"assets/grandmax-800.webp", imgBig:"assets/grandmax-1200.webp", imgset:"assets/grandmax-400.webp 400w, assets/grandmax-800.webp 800w, assets/grandmax-1200.webp 1200w", km:"-", trans:"Manual", fuel:"-", color:"Hitam", engine:"1.300 cc", seat:"-", status:"Ready", desc:"Daihatsu Grand Max D 1.3 AC transmisi manual, warna Hitam — praktis untuk keluarga maupun usaha. Harga masih bisa nego — hubungi tim marketing untuk info lengkap dan cek unit di showroom Kediri." },
-  { id:3, name:"BMW F30", year:2017, price:370000000, cat:["Premium"], img:"assets/bmw-f30-800.webp", imgBig:"assets/bmw-f30-1200.webp", imgset:"assets/bmw-f30-400.webp 400w, assets/bmw-f30-800.webp 800w, assets/bmw-f30-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Hijau Tua", engine:"-", seat:"-", status:"Ready", desc:"Sedan premium BMW F30 transmisi otomatis, warna Hijau Tua. Harga masih bisa nego — hubungi tim marketing untuk info lengkap, cek unit, dan test drive di showroom Kediri." },
-  { id:4, name:"Luxio X 1.5", year:2017, price:155000000, cat:["MPV"], img:"assets/luxio-800.webp", imgBig:"assets/luxio-1200.webp", imgset:"assets/luxio-400.webp 400w, assets/luxio-800.webp 800w, assets/luxio-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Putih", engine:"1.500 cc", seat:"-", status:"Ready", desc:"Daihatsu Luxio X 1.5 transmisi otomatis, warna Putih — kabin lega untuk keluarga. Harga masih bisa nego — hubungi tim marketing untuk info lengkap dan cek unit di showroom Kediri." }
+  { id:1, name:"APV 1.5 GL", year:2016, price:110000000, cat:["MPV"], img:"../assets/apv-800.webp", imgBig:"../assets/apv-1200.webp", imgset:"../assets/apv-400.webp 400w, assets/apv-800.webp 800w, assets/apv-1200.webp 1200w", km:"-", trans:"Manual", fuel:"-", color:"Silver", engine:"1.500 cc", seat:"-", status:"Ready", desc:"Minivan keluarga Suzuki APV 1.5 GL transmisi manual, warna Silver. Harga masih bisa nego — hubungi tim marketing untuk info lengkap, cek unit, dan test drive di showroom Kediri." },
+  { id:2, name:"Grand Max D 1.3 AC", year:2018, price:115000000, cat:["MPV"], img:"../assets/grandmax-800.webp", imgBig:"../assets/grandmax-1200.webp", imgset:"../assets/grandmax-400.webp 400w, assets/grandmax-800.webp 800w, assets/grandmax-1200.webp 1200w", km:"-", trans:"Manual", fuel:"-", color:"Hitam", engine:"1.300 cc", seat:"-", status:"Ready", desc:"Daihatsu Grand Max D 1.3 AC transmisi manual, warna Hitam — praktis untuk keluarga maupun usaha. Harga masih bisa nego — hubungi tim marketing untuk info lengkap dan cek unit di showroom Kediri." },
+  { id:3, name:"BMW F30", year:2017, price:370000000, cat:["Premium"], img:"../assets/bmw-f30-800.webp", imgBig:"../assets/bmw-f30-1200.webp", imgset:"../assets/bmw-f30-400.webp 400w, assets/bmw-f30-800.webp 800w, assets/bmw-f30-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Hijau Tua", engine:"-", seat:"-", status:"Ready", desc:"Sedan premium BMW F30 transmisi otomatis, warna Hijau Tua. Harga masih bisa nego — hubungi tim marketing untuk info lengkap, cek unit, dan test drive di showroom Kediri." },
+  { id:4, name:"Luxio X 1.5", year:2017, price:155000000, cat:["MPV"], img:"../assets/luxio-800.webp", imgBig:"../assets/luxio-1200.webp", imgset:"../assets/luxio-400.webp 400w, assets/luxio-800.webp 800w, assets/luxio-1200.webp 1200w", km:"-", trans:"Otomatis (A/T)", fuel:"-", color:"Putih", engine:"1.500 cc", seat:"-", status:"Ready", desc:"Daihatsu Luxio X 1.5 transmisi otomatis, warna Putih — kabin lega untuk keluarga. Harga masih bisa nego — hubungi tim marketing untuk info lengkap dan cek unit di showroom Kediri." }
 ];
 var CAR_PAGE = { 1:"apv-2016", 2:"grand-max-2018", 3:"bmw-f30-2017", 4:"luxio-2017" };
 /* Slug halaman detail per unit: backend belum mengirim slug, jadi dipetakan
@@ -1407,6 +1405,24 @@ function ymOf(offset){ var d = new Date(); d.setDate(1); d.setMonth(d.getMonth()
 function monthLabel(ym){ var p = String(ym).split("-"); return (MONTH_ID[parseInt(p[1], 10) - 1] || p[1]) + " " + p[0]; }
 function fmtDate(iso){ var p = String(iso || "").split("-"); if (p.length < 3) return iso || "—"; return parseInt(p[2], 10) + " " + (MONTH_ID[parseInt(p[1], 10) - 1] || "") + " " + p[0]; }
 function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(ch){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
+/* Aturan PIN BARU (daftar akun, Tambah Karyawan, edit PIN Data Marketing,
+   Ganti PIN): tepat 6 angka, tidak berurutan, tidak sama semua — sama
+   dengan penolakan PIN lemah di backend. Mengembalikan pesan kesalahan,
+   atau "" bila PIN boleh dipakai. Form login sengaja tidak memakai ini:
+   PIN lama karyawan tetap diterima apa adanya sampai diganti. */
+function pinBaruError(pin){
+  pin = String(pin || "");
+  if (!/^\d{6}$/.test(pin)) return "PIN harus tepat 6 angka.";
+  if (/^(\d)\1{5}$/.test(pin)) return "PIN tidak boleh sama semua (mis. 111111). Buat PIN 6 angka yang berbeda-beda.";
+  var naik = true, turun = true;
+  for (var i = 1; i < 6; i++){
+    var d = pin.charCodeAt(i) - pin.charCodeAt(i - 1);
+    if (d !== 1) naik = false;
+    if (d !== -1) turun = false;
+  }
+  if (naik || turun) return "PIN tidak boleh berurutan (mis. 123456 atau 654321). Buat PIN 6 angka yang tidak berurutan.";
+  return "";
+}
 
 /* ================= HELPERS ================= */
 function rp(n){ return "Rp " + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
@@ -1445,15 +1461,15 @@ var curFilter = "all", curSearch = "";
 /* Katalog publik dinamis: data dari action "cars" (backend) menggantikan
    daftar statis di atas begitu tiba. Bila API gagal/kosong, 4 mobil statis
    tetap tampil sebagai fallback — katalog tidak pernah kosong. */
-var ASSET_BASE = "../";
-var MOBIL_BASE = "../mobil/";
-var SIM_BASE = "../simulasi-kredit/";
+var ASSET_BASE = "";
+var MOBIL_BASE = "mobil/";
+var SIM_BASE = "simulasi-kredit/";
 var PUB_CARS = null;
 function normPhoto(u){
   u = String(u || "").trim();
   if (!u) return "";
   if (u.indexOf("../assets/") === 0) u = u.slice(3);
-  if (u.indexOf("assets/") === 0) return ASSET_BASE + u;
+  if (u.indexOf("../assets/") === 0) return ASSET_BASE + u;
   return u;
 }
 function staticCars(){
@@ -1474,11 +1490,11 @@ function carWaText(c){
   return encodeURIComponent("Halo, saya tertarik dengan " + c.name + (c.year ? " " + c.year : "") + " (" + rp(c.price) + ", NEGO) yang tampil di website Topmax Car Indonesia. Apakah unitnya masih tersedia?");
 }
 function carImg(c){
-  var src = c.img || (ASSET_BASE + "assets/logo.webp");
+  var src = c.img || (ASSET_BASE + "../assets/logo.webp");
   var style = c.img ? "" : ' style="object-fit:contain;background:#0d0e11;padding:18px"';
   return '<img width="800" height="500" src="' + escHtml(src) + '"' +
     (c.imgset ? ' srcset="' + escHtml(c.imgset) + '" sizes="(max-width: 640px) calc(50vw - 21px), (max-width: 1024px) calc(33.333vw - 23px), 273px"' : "") +
-    ' alt="Foto ' + escHtml(c.name) + '" loading="lazy" decoding="async" data-fallback="' + ASSET_BASE + 'assets/logo.webp"' + style + " />";
+    ' alt="Foto ' + escHtml(c.name) + '" loading="lazy" decoding="async" data-fallback="' + ASSET_BASE + '../assets/logo.webp"' + style + " />";
 }
 function carMatchesFilter(c){
   if (curFilter === "all") return true;
@@ -1592,7 +1608,7 @@ el("navlinks").addEventListener("click", function(e){ if (e.target.tagName === "
 
 /* ================= PUBLIC: LIGHTBOX TESTIMONI ================= */
 var TESTI = [];
-for (var ti = 1; ti <= 27; ti++){ TESTI.push("assets/t" + (ti < 10 ? "0" + ti : ti) + ".webp"); }
+for (var ti = 1; ti <= 27; ti++){ TESTI.push("../assets/t" + (ti < 10 ? "0" + ti : ti) + ".webp"); }
 var lbIdx = 0;
 function openTesti(i){ lbIdx = i || 0; renderLb(); el("lb-modal").classList.remove("hidden"); document.body.style.overflow = "hidden"; }
 function renderLb(){
@@ -1707,6 +1723,8 @@ function doLogin(){
   }).catch(function(e){
     CRED = null; ME = null;
     setLoginBusy(false);
+    /* Pesan backend ditampilkan apa adanya — termasuk penolakan karena
+       terlalu banyak percobaan login. */
     err.textContent = e.message;
     err.classList.remove("hidden");
   });
@@ -1724,7 +1742,7 @@ function doRegister(){
   var pin2 = el("reg-pin2").value.trim();
   var code = el("reg-code").value.trim();
   if (name.length < 3) return fail("Isi nama lengkap Anda.");
-  if (!/^\d{4,6}$/.test(pin)) return fail("PIN harus 4–6 angka.");
+  var pinErr = pinBaruError(pin); if (pinErr) return fail(pinErr);
   if (pin !== pin2) return fail("Pengulangan PIN tidak sama.");
   var btn = el("reg-btn");
   btn.disabled = true; btn.textContent = "Mendaftar…";
@@ -2563,7 +2581,7 @@ function bukuFormPanel(){
     '<div class="field"><label for="bk-proof">Foto Bukti (nota / bukti transfer)</label><input type="file" id="bk-proof" accept="image/*" />' +
     '<div class="hint" id="bk-proof-info">' + (editing && bukuForm.proof && !bukuProofB64 ? "Bukti saat ini tetap dipakai bila tidak memilih foto baru. " : "") +
     "Opsional, tetapi transaksi tanpa bukti ditandai kuning. Foto otomatis dikompres sebelum diupload.</div>" +
-    '<img class="kat-photo-prev' + (bukuProofPrev ? "" : " hidden") + '" id="bk-proof-prev" src="' + escHtml(bukuProofPrev) + '" alt="Pratinjau foto bukti" data-fallback="' + ASSET_BASE + "assets/logo.webp" + '" /></div>' +
+    '<img class="kat-photo-prev' + (bukuProofPrev ? "" : " hidden") + '" id="bk-proof-prev" src="' + escHtml(bukuProofPrev) + '" alt="Pratinjau foto bukti" data-fallback="' + ASSET_BASE + "../assets/logo.webp" + '" /></div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="btn btn-gold" id="bk-btn" style="flex:1">' +
     (editing ? (isSv() ? "Kirim Pengajuan Ubah" : "Simpan Perubahan") : "Catat Transaksi") + "</button>" +
     (editing ? '<button type="button" class="btn btn-ghost" data-act="bukuCancelEdit">Batal Ubah</button>' : "") +
@@ -2950,7 +2968,7 @@ function bukuViewBukti(id){
     '<h3 style="font-size:17px;font-weight:800;margin-bottom:4px">Bukti — ' + escHtml(b.category || "Transaksi") + " " + rp(bukuAmt(b)) + "</h3>" +
     '<p style="color:var(--ink-2);margin:0 0 14px;font-size:13.5px">Buku ' + escHtml(b.book || "—") + (b.date ? " &middot; " + fmtDate(b.date) : "") +
     " &middot; dicatat " + escHtml(b.byName || "—") + (b.desc ? "<br />" + escHtml(b.desc) : "") + "</p>" +
-    '<img src="' + escHtml(b.proof) + '" alt="Foto bukti transaksi ' + escHtml(b.category || "") + '" style="width:100%;border-radius:12px;border:1px solid var(--line)" data-fallback="' + ASSET_BASE + "assets/logo.webp" + '" />' +
+    '<img src="' + escHtml(b.proof) + '" alt="Foto bukti transaksi ' + escHtml(b.category || "") + '" style="width:100%;border-radius:12px;border:1px solid var(--line)" data-fallback="' + ASSET_BASE + "../assets/logo.webp" + '" />' +
     '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">' +
     '<a class="btn btn-ghost" href="' + escHtml(b.proof) + '" target="_blank" rel="noopener">Buka Foto Penuh</a>' +
     '<button class="btn btn-gold" data-act="closeSale">Tutup</button></div>' +
@@ -3427,10 +3445,10 @@ function buildMkHome(){
     '<p class="mk-sub">Ganti PIN yang Anda pakai untuk masuk dashboard. PIN baru tersimpan ke spreadsheet dan langsung berlaku untuk login berikutnya.</p>' +
     '<form id="mk-pin-form" style="margin-top:10px"><div class="mk-row">' +
     '<div class="mk-f"><label class="dm-label" for="gp-old">PIN Lama</label><input class="mk-in" id="gp-old" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN yang sekarang dipakai" required /></div>' +
-    '<div class="mk-f"><label class="dm-label" for="gp-new">PIN Baru (4–6 angka)</label><input class="mk-in" id="gp-new" type="password" inputmode="numeric" autocomplete="new-password" placeholder="PIN baru Anda" required /></div>' +
-    '<div class="mk-f"><label class="dm-label" for="gp-new2">Konfirmasi PIN Baru</label><input class="mk-in" id="gp-new2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Ketik ulang PIN baru" required /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="gp-new">PIN Baru (6 angka)</label><input class="mk-in" id="gp-new" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="PIN baru Anda" required /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="gp-new2">Konfirmasi PIN Baru</label><input class="mk-in" id="gp-new2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="Ketik ulang PIN baru" required /></div>' +
     '<button class="btn-blue" type="submit" id="gp-btn" style="flex:none">Simpan PIN Baru</button>' +
-    "</div></form></div>";
+    '</div><p class="pin-hint">PIN 6 angka, jangan berurutan.</p></form></div>';
 
   var mkRooms = {
     target: targetCard + akum + omzet,
@@ -3555,7 +3573,7 @@ function wireMkHome(){
     var oldPin = el("gp-old").value.trim();
     var newPin = el("gp-new").value.trim();
     var newPin2 = el("gp-new2").value.trim();
-    if (!/^\d{4,6}$/.test(newPin)){ toast("PIN baru harus 4–6 angka."); return; }
+    var pinErr = pinBaruError(newPin); if (pinErr){ toast(pinErr); return; }
     if (newPin !== newPin2){ toast("Konfirmasi PIN baru tidak sama. Periksa lagi ketikan Anda."); return; }
     if (newPin === oldPin){ toast("PIN baru sama dengan PIN lama. Buat PIN yang berbeda."); return; }
     var btn = el("gp-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
@@ -3645,13 +3663,18 @@ function saveMkRow(id, btn){
   var ph = el("dm-phone-" + id), pn = el("dm-pin-" + id);
   if (!ph || !pn) return;
   var payload = { id: id, phone: ph.value.trim() };
-  if (pn.value.trim()) payload.pin = pn.value.trim();
+  var newPin = pn.value.trim();
+  if (newPin){
+    var pinErr = pinBaruError(newPin);
+    if (pinErr){ toast(pinErr); pn.focus(); return; }
+    payload.pin = newPin;
+  }
   var restore = busyBtn(btn, "Menyimpan…");
   api("updateMk", payload).then(function(){
     var m = (LIVE.mk || []).filter(function(x){ return String(x.id) === String(id); })[0];
-    if (m){ m.wa = payload.phone; m.phone = payload.phone; if (payload.pin) m.pin = payload.pin; }
+    if (m){ m.wa = payload.phone; m.phone = payload.phone; }
     renderDash();
-    toast("Data " + mkName(id) + " tersimpan di spreadsheet.");
+    toast(payload.pin ? "Data " + mkName(id) + " tersimpan dan PIN loginnya diganti." : "Data " + mkName(id) + " tersimpan di spreadsheet.");
     bgReload();
   }).catch(function(e){ restore(); toast(e.message); });
 }
@@ -4660,8 +4683,9 @@ function buildAddKaryawan(){
     '<div class="mk-row" style="margin-bottom:12px">' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-name">Nama Karyawan</label><input class="mk-in" id="dm-add-name" type="text" autocomplete="off" placeholder="mis. Sendi" value="' + escHtml(f.name) + '" /></div>' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-wa">Nomor WhatsApp</label><input class="mk-in" id="dm-add-wa" type="text" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" value="' + escHtml(f.wa) + '" /></div>' +
-    '<div class="mk-f"><label class="dm-label" for="dm-add-pin">PIN Login (4–6 angka)</label><input class="mk-in" id="dm-add-pin" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="mis. 1234" value="' + escHtml(f.pin) + '" /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="dm-add-pin">PIN Login (6 angka)</label><input class="mk-in" id="dm-add-pin" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6 angka" value="' + escHtml(f.pin) + '" /></div>' +
     "</div>" +
+    '<p class="pin-hint" style="margin:-6px 0 12px">PIN 6 angka, jangan berurutan.</p>' +
     '<div class="mk-row" style="margin-bottom:12px">' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-tunit">Target Unit / Bulan</label><input class="mk-in" id="dm-add-tunit" type="text" inputmode="numeric" autocomplete="off" placeholder="mis. 3" value="' + escHtml(f.targetUnit) + '" /></div>' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-trp">Target Omzet / Bulan (Rp)</label><input class="mk-in" id="dm-add-trp" type="text" inputmode="numeric" autocomplete="off" placeholder="mis. 500.000.000" value="' + escHtml(katPriceFmt(String(f.targetRp || "").replace(/\D/g, ""))) + '" /></div>' +
@@ -4706,7 +4730,7 @@ function dmAddSave(){
   var pin = String(dmAddForm.pin || "").trim();
   if (!name){ toast("Isi nama karyawan dulu."); var n1 = el("dm-add-name"); if (n1) n1.focus(); return; }
   if (dmNameTaken(name)){ toast("Nama " + name + " sudah ada di daftar marketing. Gunakan nama lain."); return; }
-  if (!/^\d{4,6}$/.test(pin)){ toast("PIN login harus 4–6 angka."); var n2 = el("dm-add-pin"); if (n2) n2.focus(); return; }
+  var pinErr = pinBaruError(pin); if (pinErr){ toast(pinErr); var n2 = el("dm-add-pin"); if (n2) n2.focus(); return; }
   var payload = {
     name: name, wa: wa, phone: wa, pin: pin,
     targetUnit: parseInt(String(dmAddForm.targetUnit || "").replace(/\D/g, ""), 10) || 0,
@@ -4718,7 +4742,7 @@ function dmAddSave(){
   api("addMk", payload).then(function(res){
     var pending = !!(res && res.pending);
     if (!pending && LIVE && Array.isArray(LIVE.mk)){
-      LIVE.mk.push({ id: (res && res.id) || ("baru-" + Date.now()), name: name, wa: wa, phone: wa, pin: pin, targetUnit: payload.targetUnit, targetRp: payload.targetRp });
+      LIVE.mk.push({ id: (res && res.id) || ("baru-" + Date.now()), name: name, wa: wa, phone: wa, targetUnit: payload.targetUnit, targetRp: payload.targetRp });
       touchData();
     }
     dmAddBusy = false;
@@ -4737,18 +4761,17 @@ function dmAddSave(){
 function buildDataMarketing(){
   var items = LIVE.mk.map(function(m){
     var phone = m.wa || m.phone || "";
-    var pin = m.pin || "";
     return '<div style="padding:16px 0;border-bottom:1px dashed #e2e7f0">' +
       '<div style="font-weight:800;font-size:15.5px;color:#171a21">' + escHtml(m.name) + "</div>" +
       '<div style="font-size:12.5px;color:#5b6472;margin:2px 0 10px">Target ' + rpShort(+m.targetRp || 500000000) + " / " + (+m.targetUnit || 3) + " unit per bulan</div>" +
       '<div class="mk-row">' +
       '<div class="mk-f"><label class="dm-label" for="dm-phone-' + escHtml(m.id) + '">Nomor HP / WhatsApp</label><input class="mk-in" id="dm-phone-' + escHtml(m.id) + '" type="text" inputmode="tel" value="' + escHtml(phone) + '" placeholder="08xxxxxxxxxx" /></div>' +
-      '<div class="mk-f"><label class="dm-label" for="dm-pin-' + escHtml(m.id) + '">Password / PIN Login</label><input class="mk-in" id="dm-pin-' + escHtml(m.id) + '" type="text" inputmode="numeric" value="' + escHtml(pin) + '" placeholder="' + (pin ? "" : "Belum terbaca dari server — isi untuk mengatur PIN baru") + '" /></div>' +
+      '<div class="mk-f"><label class="dm-label" for="dm-pin-' + escHtml(m.id) + '">PIN Login Baru (6 angka)</label><input class="mk-in" id="dm-pin-' + escHtml(m.id) + '" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Kosongkan bila tidak diganti" /></div>' +
       '<button class="btn-blue" type="button" data-act="saveMk" data-arg="' + escHtml(m.id) + '" style="flex:none">Simpan</button>' +
       "</div></div>";
   }).join("");
   return buildAddKaryawan() + '<div class="mk-card"><h3>Data Marketing</h3>' +
-    '<p class="mk-sub">Daftar semua marketing beserta nomor HP dan password login masing-masing. Ubah nomor HP, atau isi PIN baru untuk mereset password login marketing tersebut, lalu tekan Simpan — perubahan tersimpan ke spreadsheet lewat proxy.</p>' +
+    '<p class="mk-sub">Daftar semua marketing beserta nomor HP masing-masing. Ubah nomor HP, atau isi PIN baru untuk mereset PIN login marketing tersebut (kosongkan bila tidak diganti), lalu tekan Simpan. PIN 6 angka, jangan berurutan.</p>' +
     (items || '<p class="mk-empty">Belum ada data marketing.</p>') + "</div>";
 }
 
@@ -4807,9 +4830,9 @@ function buildKatalog(){
     rows = '<p style="color:var(--ink-2)">Belum ada mobil di katalog. Tambahkan mobil pertama lewat formulir di bawah.</p>';
   } else {
     rows = list.map(function(c){
-      var thumb = normPhoto(c.photoUrl) || (ASSET_BASE + "assets/logo.webp");
+      var thumb = normPhoto(c.photoUrl) || (ASSET_BASE + "../assets/logo.webp");
       return '<div class="kat-row">' +
-        '<img class="kat-thumb" src="' + escHtml(thumb) + '" alt="Foto ' + escHtml(c.name) + '" loading="lazy" data-fallback="' + ASSET_BASE + 'assets/logo.webp" />' +
+        '<img class="kat-thumb" src="' + escHtml(thumb) + '" alt="Foto ' + escHtml(c.name) + '" loading="lazy" data-fallback="' + ASSET_BASE + '../assets/logo.webp" />' +
         '<div class="kat-info"><b>' + escHtml(c.name) + (c.year ? " " + escHtml(c.year) : "") + "</b> " + statusPill(c.status) +
         '<div class="kat-meta">' + escHtml(c.trans || "-") + " &middot; " + escHtml(c.color || "-") + " &middot; " + escHtml(kmLabel(c.km)) +
         (c.plate ? " &middot; Plat " + escHtml(c.plate) : "") + "</div>" +
@@ -4843,7 +4866,7 @@ function buildKatalog(){
     '<div class="field"><label for="kat-status">Status</label><select id="kat-status">' + opts(statusOpts, katForm.status) + "</select></div>" +
     '<div class="field"><label for="kat-photo">Foto Mobil</label><input type="file" id="kat-photo" accept="image/*" />' +
     '<div class="hint" id="kat-photo-info">' + (editing && katForm.photo && !katPhotoB64 ? "Foto saat ini tetap dipakai bila tidak memilih foto baru. " : "") + "Foto otomatis dikompres (maks lebar 1200px) sebelum diupload.</div>" +
-    '<img class="kat-photo-prev' + (katPhotoPrev ? "" : " hidden") + '" id="kat-photo-prev" src="' + escHtml(katPhotoPrev) + '" alt="Pratinjau foto mobil" data-fallback="' + ASSET_BASE + 'assets/logo.webp" /></div>' +
+    '<img class="kat-photo-prev' + (katPhotoPrev ? "" : " hidden") + '" id="kat-photo-prev" src="' + escHtml(katPhotoPrev) + '" alt="Pratinjau foto mobil" data-fallback="' + ASSET_BASE + '../assets/logo.webp" /></div>' +
     "</div>" +
     '<div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="btn btn-gold" id="kat-btn">' + (isSv() ? "Kirim Pengajuan" : (editing ? "Simpan Perubahan" : "Simpan Mobil")) + "</button>" +
     (editing ? '<button type="button" class="btn btn-ghost" data-act="katCancel">Batal Ubah</button>' : "") +
@@ -5328,7 +5351,7 @@ document.addEventListener("click", function(e){
 el("wa-modal").addEventListener("click", function(e){ if (e.target.closest && e.target.closest(".wa-opt")) closeWaPicker(); });
 renderCars();
 loadPublicCars();
-showView("login");
+if (window.location.hash === "#login"){ showView("login"); }
 </script>
 </body>
 </html>

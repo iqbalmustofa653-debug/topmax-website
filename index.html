@@ -503,6 +503,7 @@
   .mk-grid .mk-card{margin-bottom:0}
   .mk-card h3{font-size:16.5px;font-weight:800;color:#171a21;display:flex;align-items:center;gap:8px;margin:0 0 10px;font-family:"Archivo",sans-serif}
   .mk-sub{color:#5b6472;font-size:13.5px;margin:0 0 6px}
+  .pin-hint{font-size:12px;color:#5b6472;margin:6px 0 0}
   .mk-hr{border:0;border-top:1px solid #e7ebf2;margin:14px 0}
   .btn-blue{background:#2563eb;color:#fff;border:0;border-radius:10px;padding:10px 20px;font-weight:800;cursor:pointer;font-size:14.5px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:2.75rem}
   .btn-blue:hover{background:#1e50c8}
@@ -1277,12 +1278,13 @@
           <input type="text" id="reg-wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" />
         </div>
         <div class="field">
-          <label for="reg-pin">Buat PIN (4–6 angka)</label>
-          <input type="password" id="reg-pin" inputmode="numeric" placeholder="PIN baru Anda" />
+          <label for="reg-pin">Buat PIN (6 angka)</label>
+          <input type="password" id="reg-pin" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="PIN baru Anda" />
+          <div class="hint">PIN 6 angka, jangan berurutan.</div>
         </div>
         <div class="field">
           <label for="reg-pin2">Ulangi PIN</label>
-          <input type="password" id="reg-pin2" inputmode="numeric" placeholder="Ketik ulang PIN" />
+          <input type="password" id="reg-pin2" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="Ketik ulang PIN" />
         </div>
         <div class="field">
           <label for="reg-code">Kode Pendaftaran</label>
@@ -1403,6 +1405,24 @@ function ymOf(offset){ var d = new Date(); d.setDate(1); d.setMonth(d.getMonth()
 function monthLabel(ym){ var p = String(ym).split("-"); return (MONTH_ID[parseInt(p[1], 10) - 1] || p[1]) + " " + p[0]; }
 function fmtDate(iso){ var p = String(iso || "").split("-"); if (p.length < 3) return iso || "—"; return parseInt(p[2], 10) + " " + (MONTH_ID[parseInt(p[1], 10) - 1] || "") + " " + p[0]; }
 function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(ch){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
+/* Aturan PIN BARU (daftar akun, Tambah Karyawan, edit PIN Data Marketing,
+   Ganti PIN): tepat 6 angka, tidak berurutan, tidak sama semua — sama
+   dengan penolakan PIN lemah di backend. Mengembalikan pesan kesalahan,
+   atau "" bila PIN boleh dipakai. Form login sengaja tidak memakai ini:
+   PIN lama karyawan tetap diterima apa adanya sampai diganti. */
+function pinBaruError(pin){
+  pin = String(pin || "");
+  if (!/^\d{6}$/.test(pin)) return "PIN harus tepat 6 angka.";
+  if (/^(\d)\1{5}$/.test(pin)) return "PIN tidak boleh sama semua (mis. 111111). Buat PIN 6 angka yang berbeda-beda.";
+  var naik = true, turun = true;
+  for (var i = 1; i < 6; i++){
+    var d = pin.charCodeAt(i) - pin.charCodeAt(i - 1);
+    if (d !== 1) naik = false;
+    if (d !== -1) turun = false;
+  }
+  if (naik || turun) return "PIN tidak boleh berurutan (mis. 123456 atau 654321). Buat PIN 6 angka yang tidak berurutan.";
+  return "";
+}
 
 /* ================= HELPERS ================= */
 function rp(n){ return "Rp " + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
@@ -1703,6 +1723,8 @@ function doLogin(){
   }).catch(function(e){
     CRED = null; ME = null;
     setLoginBusy(false);
+    /* Pesan backend ditampilkan apa adanya — termasuk penolakan karena
+       terlalu banyak percobaan login. */
     err.textContent = e.message;
     err.classList.remove("hidden");
   });
@@ -1720,7 +1742,7 @@ function doRegister(){
   var pin2 = el("reg-pin2").value.trim();
   var code = el("reg-code").value.trim();
   if (name.length < 3) return fail("Isi nama lengkap Anda.");
-  if (!/^\d{4,6}$/.test(pin)) return fail("PIN harus 4–6 angka.");
+  var pinErr = pinBaruError(pin); if (pinErr) return fail(pinErr);
   if (pin !== pin2) return fail("Pengulangan PIN tidak sama.");
   var btn = el("reg-btn");
   btn.disabled = true; btn.textContent = "Mendaftar…";
@@ -3423,10 +3445,10 @@ function buildMkHome(){
     '<p class="mk-sub">Ganti PIN yang Anda pakai untuk masuk dashboard. PIN baru tersimpan ke spreadsheet dan langsung berlaku untuk login berikutnya.</p>' +
     '<form id="mk-pin-form" style="margin-top:10px"><div class="mk-row">' +
     '<div class="mk-f"><label class="dm-label" for="gp-old">PIN Lama</label><input class="mk-in" id="gp-old" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN yang sekarang dipakai" required /></div>' +
-    '<div class="mk-f"><label class="dm-label" for="gp-new">PIN Baru (4–6 angka)</label><input class="mk-in" id="gp-new" type="password" inputmode="numeric" autocomplete="new-password" placeholder="PIN baru Anda" required /></div>' +
-    '<div class="mk-f"><label class="dm-label" for="gp-new2">Konfirmasi PIN Baru</label><input class="mk-in" id="gp-new2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Ketik ulang PIN baru" required /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="gp-new">PIN Baru (6 angka)</label><input class="mk-in" id="gp-new" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="PIN baru Anda" required /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="gp-new2">Konfirmasi PIN Baru</label><input class="mk-in" id="gp-new2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="Ketik ulang PIN baru" required /></div>' +
     '<button class="btn-blue" type="submit" id="gp-btn" style="flex:none">Simpan PIN Baru</button>' +
-    "</div></form></div>";
+    '</div><p class="pin-hint">PIN 6 angka, jangan berurutan.</p></form></div>';
 
   var mkRooms = {
     target: targetCard + akum + omzet,
@@ -3551,7 +3573,7 @@ function wireMkHome(){
     var oldPin = el("gp-old").value.trim();
     var newPin = el("gp-new").value.trim();
     var newPin2 = el("gp-new2").value.trim();
-    if (!/^\d{4,6}$/.test(newPin)){ toast("PIN baru harus 4–6 angka."); return; }
+    var pinErr = pinBaruError(newPin); if (pinErr){ toast(pinErr); return; }
     if (newPin !== newPin2){ toast("Konfirmasi PIN baru tidak sama. Periksa lagi ketikan Anda."); return; }
     if (newPin === oldPin){ toast("PIN baru sama dengan PIN lama. Buat PIN yang berbeda."); return; }
     var btn = el("gp-btn"); btn.disabled = true; btn.textContent = "Menyimpan…";
@@ -3641,13 +3663,18 @@ function saveMkRow(id, btn){
   var ph = el("dm-phone-" + id), pn = el("dm-pin-" + id);
   if (!ph || !pn) return;
   var payload = { id: id, phone: ph.value.trim() };
-  if (pn.value.trim()) payload.pin = pn.value.trim();
+  var newPin = pn.value.trim();
+  if (newPin){
+    var pinErr = pinBaruError(newPin);
+    if (pinErr){ toast(pinErr); pn.focus(); return; }
+    payload.pin = newPin;
+  }
   var restore = busyBtn(btn, "Menyimpan…");
   api("updateMk", payload).then(function(){
     var m = (LIVE.mk || []).filter(function(x){ return String(x.id) === String(id); })[0];
-    if (m){ m.wa = payload.phone; m.phone = payload.phone; if (payload.pin) m.pin = payload.pin; }
+    if (m){ m.wa = payload.phone; m.phone = payload.phone; }
     renderDash();
-    toast("Data " + mkName(id) + " tersimpan di spreadsheet.");
+    toast(payload.pin ? "Data " + mkName(id) + " tersimpan dan PIN loginnya diganti." : "Data " + mkName(id) + " tersimpan di spreadsheet.");
     bgReload();
   }).catch(function(e){ restore(); toast(e.message); });
 }
@@ -4656,8 +4683,9 @@ function buildAddKaryawan(){
     '<div class="mk-row" style="margin-bottom:12px">' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-name">Nama Karyawan</label><input class="mk-in" id="dm-add-name" type="text" autocomplete="off" placeholder="mis. Sendi" value="' + escHtml(f.name) + '" /></div>' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-wa">Nomor WhatsApp</label><input class="mk-in" id="dm-add-wa" type="text" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" value="' + escHtml(f.wa) + '" /></div>' +
-    '<div class="mk-f"><label class="dm-label" for="dm-add-pin">PIN Login (4–6 angka)</label><input class="mk-in" id="dm-add-pin" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="mis. 1234" value="' + escHtml(f.pin) + '" /></div>' +
+    '<div class="mk-f"><label class="dm-label" for="dm-add-pin">PIN Login (6 angka)</label><input class="mk-in" id="dm-add-pin" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6 angka" value="' + escHtml(f.pin) + '" /></div>' +
     "</div>" +
+    '<p class="pin-hint" style="margin:-6px 0 12px">PIN 6 angka, jangan berurutan.</p>' +
     '<div class="mk-row" style="margin-bottom:12px">' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-tunit">Target Unit / Bulan</label><input class="mk-in" id="dm-add-tunit" type="text" inputmode="numeric" autocomplete="off" placeholder="mis. 3" value="' + escHtml(f.targetUnit) + '" /></div>' +
     '<div class="mk-f"><label class="dm-label" for="dm-add-trp">Target Omzet / Bulan (Rp)</label><input class="mk-in" id="dm-add-trp" type="text" inputmode="numeric" autocomplete="off" placeholder="mis. 500.000.000" value="' + escHtml(katPriceFmt(String(f.targetRp || "").replace(/\D/g, ""))) + '" /></div>' +
@@ -4702,7 +4730,7 @@ function dmAddSave(){
   var pin = String(dmAddForm.pin || "").trim();
   if (!name){ toast("Isi nama karyawan dulu."); var n1 = el("dm-add-name"); if (n1) n1.focus(); return; }
   if (dmNameTaken(name)){ toast("Nama " + name + " sudah ada di daftar marketing. Gunakan nama lain."); return; }
-  if (!/^\d{4,6}$/.test(pin)){ toast("PIN login harus 4–6 angka."); var n2 = el("dm-add-pin"); if (n2) n2.focus(); return; }
+  var pinErr = pinBaruError(pin); if (pinErr){ toast(pinErr); var n2 = el("dm-add-pin"); if (n2) n2.focus(); return; }
   var payload = {
     name: name, wa: wa, phone: wa, pin: pin,
     targetUnit: parseInt(String(dmAddForm.targetUnit || "").replace(/\D/g, ""), 10) || 0,
@@ -4714,7 +4742,7 @@ function dmAddSave(){
   api("addMk", payload).then(function(res){
     var pending = !!(res && res.pending);
     if (!pending && LIVE && Array.isArray(LIVE.mk)){
-      LIVE.mk.push({ id: (res && res.id) || ("baru-" + Date.now()), name: name, wa: wa, phone: wa, pin: pin, targetUnit: payload.targetUnit, targetRp: payload.targetRp });
+      LIVE.mk.push({ id: (res && res.id) || ("baru-" + Date.now()), name: name, wa: wa, phone: wa, targetUnit: payload.targetUnit, targetRp: payload.targetRp });
       touchData();
     }
     dmAddBusy = false;
@@ -4733,18 +4761,17 @@ function dmAddSave(){
 function buildDataMarketing(){
   var items = LIVE.mk.map(function(m){
     var phone = m.wa || m.phone || "";
-    var pin = m.pin || "";
     return '<div style="padding:16px 0;border-bottom:1px dashed #e2e7f0">' +
       '<div style="font-weight:800;font-size:15.5px;color:#171a21">' + escHtml(m.name) + "</div>" +
       '<div style="font-size:12.5px;color:#5b6472;margin:2px 0 10px">Target ' + rpShort(+m.targetRp || 500000000) + " / " + (+m.targetUnit || 3) + " unit per bulan</div>" +
       '<div class="mk-row">' +
       '<div class="mk-f"><label class="dm-label" for="dm-phone-' + escHtml(m.id) + '">Nomor HP / WhatsApp</label><input class="mk-in" id="dm-phone-' + escHtml(m.id) + '" type="text" inputmode="tel" value="' + escHtml(phone) + '" placeholder="08xxxxxxxxxx" /></div>' +
-      '<div class="mk-f"><label class="dm-label" for="dm-pin-' + escHtml(m.id) + '">Password / PIN Login</label><input class="mk-in" id="dm-pin-' + escHtml(m.id) + '" type="text" inputmode="numeric" value="' + escHtml(pin) + '" placeholder="' + (pin ? "" : "Belum terbaca dari server — isi untuk mengatur PIN baru") + '" /></div>' +
+      '<div class="mk-f"><label class="dm-label" for="dm-pin-' + escHtml(m.id) + '">PIN Login Baru (6 angka)</label><input class="mk-in" id="dm-pin-' + escHtml(m.id) + '" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Kosongkan bila tidak diganti" /></div>' +
       '<button class="btn-blue" type="button" data-act="saveMk" data-arg="' + escHtml(m.id) + '" style="flex:none">Simpan</button>' +
       "</div></div>";
   }).join("");
   return buildAddKaryawan() + '<div class="mk-card"><h3>Data Marketing</h3>' +
-    '<p class="mk-sub">Daftar semua marketing beserta nomor HP dan password login masing-masing. Ubah nomor HP, atau isi PIN baru untuk mereset password login marketing tersebut, lalu tekan Simpan — perubahan tersimpan ke spreadsheet lewat proxy.</p>' +
+    '<p class="mk-sub">Daftar semua marketing beserta nomor HP masing-masing. Ubah nomor HP, atau isi PIN baru untuk mereset PIN login marketing tersebut (kosongkan bila tidak diganti), lalu tekan Simpan. PIN 6 angka, jangan berurutan.</p>' +
     (items || '<p class="mk-empty">Belum ada data marketing.</p>') + "</div>";
 }
 

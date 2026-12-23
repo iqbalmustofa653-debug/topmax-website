@@ -1365,14 +1365,46 @@ function carPageSlug(id){
    PIN dikirim ke server untuk diverifikasi, lalu hanya dipegang
    di memori selama sesi login. */
 var API_URL = "https://topmax-proxy.vercel.app/api";
-var CRED = null;   // {role:"owner",pin} atau {role:"mk",cid,pin}
+var CRED = null;   // {role:"owner",pin,loginAt} atau {role:"mk",cid,pin,loginAt}
 var ME = null;     // {id,name} marketing yang sedang login
 var LIVE = null;   // hasil action "load" dari server
 
+/* Sesi login kedaluwarsa 12 jam sejak login berhasil. Waktu login
+   (loginAt) disimpan bersama sesi di memori — PIN tetap tidak disimpan
+   di browser. Begitu lewat 12 jam, sesi dihapus dan pengguna kembali
+   ke form login. Pemeriksaan berjalan saat halaman dibuka, saat
+   dashboard dipakai (panggilan API, render, klik), saat tab kembali
+   aktif, dan lewat timer tepat pada batas 12 jam. */
+var SESSION_MAX_MS = 12 * 60 * 60 * 1000;
+var sessionTimer = null;
+function sessionExpired(){
+  return !!(CRED && CRED.loginAt && (Date.now() - CRED.loginAt >= SESSION_MAX_MS));
+}
+function expireSession(){
+  if (!sessionExpired()) return false;
+  CRED = null; LIVE = null; ME = null;
+  if (sessionTimer){ clearTimeout(sessionTimer); sessionTimer = null; }
+  var pinEl = el("login-pin"); if (pinEl) pinEl.value = "";
+  showView("login");
+  var err = el("login-err");
+  err.textContent = "Sesi berakhir, silakan login lagi";
+  err.classList.remove("hidden");
+  return true;
+}
+function startSessionClock(){
+  if (sessionTimer){ clearTimeout(sessionTimer); sessionTimer = null; }
+  if (!CRED || !CRED.loginAt) return;
+  var remain = CRED.loginAt + SESSION_MAX_MS - Date.now();
+  sessionTimer = setTimeout(expireSession, Math.max(0, remain));
+}
+
 function api(action, extra){
+  if (action !== "login" && expireSession()){
+    return Promise.reject(new Error("Sesi berakhir, silakan login lagi"));
+  }
   var payload = { action: action };
   var k;
-  if (CRED) for (k in CRED) payload[k] = CRED[k];
+  if (CRED) for (k in CRED){ if (k !== "loginAt") payload[k] = CRED[k]; }
   if (extra) for (k in extra) payload[k] = extra[k];
   var ctl = ("AbortController" in window) ? new AbortController() : null;
   var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 30000) : null;
@@ -1443,6 +1475,7 @@ function credit(price, dpPct, months){
 
 /* ================= VIEW SWITCH ================= */
 function showView(v){
+  if (v === "dashboard" && expireSession()) return;
   el("view-public").classList.toggle("hidden", v !== "public");
   el("view-login").classList.toggle("hidden", v !== "login");
   el("view-dashboard").classList.toggle("hidden", v !== "dashboard");
@@ -1700,6 +1733,7 @@ function doLogin(){
   }
   setLoginBusy(true);
   api("login").then(function(res){
+    if (CRED){ CRED.loginAt = Date.now(); startSessionClock(); }
     ME = res.me || null;
     var r = res.role || (ME && ME.role) || "";
     if ((r === "sv" || r === "driver") && CRED) CRED.role = r;
@@ -1744,6 +1778,7 @@ function doRegister(){
     CRED = { role: "mk", cid: res.id, pin: pin };
     return api("login");
   }).then(function(res){
+    if (CRED){ CRED.loginAt = Date.now(); startSessionClock(); }
     ME = res.me || { id: CRED.cid, name: name };
     var rr = res.role || (ME && ME.role) || "";
     if (rr === "sv" || rr === "driver") CRED.role = rr;
@@ -1764,6 +1799,7 @@ function doRegister(){
 }
 function logout(){
   CRED = null; LIVE = null; ME = null;
+  if (sessionTimer){ clearTimeout(sessionTimer); sessionTimer = null; }
   el("login-pin").value = "";
   showView("public");
   toast("Anda sudah keluar dari dashboard.");
@@ -4752,6 +4788,65 @@ function dmAddSave(){
   });
 }
 
+/* ================= RIWAYAT LOGIN (owner saja) =================
+   Catatan percobaan login dari load().riwayatLogin — backend hanya
+   mengirimnya untuk owner, dan panel ini pun hanya dirender untuk
+   owner (supervisor tidak melihatnya). Bila backend belum mengirim
+   data atau datanya kosong, tampil keterangan belum ada catatan. */
+function riwayatLoginWaktu(r){
+  var v = (r && (r.waktu != null ? r.waktu : (r.time != null ? r.time :
+    (r.timestamp != null ? r.timestamp : (r.at != null ? r.at :
+    (r.tanggal != null ? r.tanggal : r.date))))));
+  if (v == null || v === "") return { label: "—", ts: 0 };
+  var ts = 0;
+  if (typeof v === "number" || /^\d{10,13}$/.test(String(v).trim())){
+    ts = +v; if (ts < 100000000000) ts *= 1000;
+  } else {
+    var parsed = Date.parse(String(v).replace(" ", "T"));
+    if (!isNaN(parsed)) ts = parsed;
+  }
+  if (!ts) return { label: String(v), ts: 0 };
+  var d = new Date(ts);
+  return { label: d.getDate() + " " + MONTH_ID[d.getMonth()] + " " + d.getFullYear() +
+    " · " + pad2(d.getHours()) + "." + pad2(d.getMinutes()), ts: ts };
+}
+function buildRiwayatLogin(){
+  var list = (LIVE && Array.isArray(LIVE.riwayatLogin)) ? LIVE.riwayatLogin.slice() : [];
+  var peranMap = { owner: "Owner", mk: "Marketing", marketing: "Marketing",
+    sv: "Supervisor", supervisor: "Supervisor", driver: "Driver" };
+  var rowsData = list.map(function(r, i){
+    r = r || {};
+    var w = riwayatLoginWaktu(r);
+    var nama = r.nama || r.name || r.byName || "—";
+    var peranRaw = String(r.peran || r.role || "").trim();
+    var peran = peranMap[peranRaw.toLowerCase()] || peranRaw || "—";
+    var stRaw = (r.status != null ? r.status : (r.hasil != null ? r.hasil :
+      (r.ok != null ? r.ok : r.success)));
+    var st = String(stRaw == null ? "" : stRaw).trim();
+    var ok = (stRaw === true) || /^(berhasil|sukses|success|ok|true)$/i.test(st);
+    var gagal = (stRaw === false) || /^(gagal|failed|fail|false)$/i.test(st);
+    var pill = ok ? '<span class="pill pill-green">Berhasil</span>'
+      : (gagal ? '<span class="pill pill-red">Gagal</span>'
+      : '<span class="pill pill-grey">' + escHtml(st || "—") + "</span>");
+    return { i: i, ts: w.ts, html: "<tr><td data-l='Waktu' style='white-space:nowrap'>" +
+      escHtml(w.label) + "</td><td data-l='Nama'><b>" + escHtml(nama) + "</b></td>" +
+      "<td data-l='Peran'>" + escHtml(peran) + "</td><td data-l='Status'>" + pill + "</td></tr>" };
+  });
+  /* Terbaru di atas bila waktunya terbaca; urutan backend dipertahankan
+     untuk catatan yang waktunya tidak terbaca. */
+  rowsData.sort(function(a, b){ return (b.ts - a.ts) || (a.i - b.i); });
+  var shown = rowsData.slice(0, 50);
+  var body = shown.length
+    ? '<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Waktu</th><th>Nama</th><th>Peran</th><th>Status</th></tr></thead><tbody>' +
+      shown.map(function(x){ return x.html; }).join("") + "</tbody></table></div>" +
+      (rowsData.length > shown.length
+        ? '<p class="mk-empty">Menampilkan 50 catatan terakhir dari ' + rowsData.length + " catatan.</p>" : "")
+    : '<p class="mk-empty">Belum ada catatan login.</p>';
+  return '<div class="mk-card"><h3>Riwayat Login</h3>' +
+    '<p class="mk-sub">Catatan percobaan masuk ke dashboard, terbaru di atas. Panel ini hanya tampil untuk owner.</p>' +
+    body + "</div>";
+}
+
 function buildDataMarketing(){
   var items = LIVE.mk.map(function(m){
     var phone = m.wa || m.phone || "";
@@ -4766,7 +4861,8 @@ function buildDataMarketing(){
   }).join("");
   return buildAddKaryawan() + '<div class="mk-card"><h3>Data Marketing</h3>' +
     '<p class="mk-sub">Daftar semua marketing beserta nomor HP masing-masing. Ubah nomor HP, atau isi PIN baru untuk mereset PIN login marketing tersebut (kosongkan bila tidak diganti), lalu tekan Simpan. PIN minimal 8 karakter, kombinasi huruf dan angka.</p>' +
-    (items || '<p class="mk-empty">Belum ada data marketing.</p>') + "</div>";
+    (items || '<p class="mk-empty">Belum ada data marketing.</p>') + "</div>" +
+    (isOwner() ? buildRiwayatLogin() : "");
 }
 
 /* ================= PENGAJUAN (persetujuan owner) ================= */
@@ -5031,6 +5127,7 @@ function katDoDel(){
 }
 
 function renderDash(){
+  if (expireSession()) return;
   var c = el("dash-content");
   var note = el("dash-note");
   if (note) note.textContent = "Data live dari spreadsheet Topmax lewat Apps Script" + (lastLoaded ? " • terakhir dimuat " + pad2(lastLoaded.getHours()) + ":" + pad2(lastLoaded.getMinutes()) + ":" + pad2(lastLoaded.getSeconds()) : "") + ".";
@@ -5276,6 +5373,7 @@ document.addEventListener("click", function(e){
   var t = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
   if (!t) return;
   var act = t.getAttribute("data-act"), arg = t.getAttribute("data-arg");
+  if (!el("view-dashboard").classList.contains("hidden") && expireSession()) return;
   if (t.tagName === "A") e.preventDefault();
   switch (act){
     case "noop": break;
@@ -5343,6 +5441,10 @@ document.addEventListener("click", function(e){
 
 /* ================= INIT ================= */
 el("wa-modal").addEventListener("click", function(e){ if (e.target.closest && e.target.closest(".wa-opt")) closeWaPicker(); });
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) expireSession(); });
+window.addEventListener("focus", function(){ expireSession(); });
+setInterval(expireSession, 60000);
+expireSession();
 renderCars();
 loadPublicCars();
 if (window.location.hash === "#login"){ showView("login"); }

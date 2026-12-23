@@ -3392,6 +3392,10 @@ function buildRulesCard(){
    tambahan. Mulai 100 poin. Hari yang sudah lewat (sebelum hari ini):
    konten TikTok kurang dari 3 = -5, tanpa prospek baru = -3, tanpa
    laporan live = -2. Hari ini hanya status berjalan, belum mengurangi.
+   Khusus Desember 2026 penghitungan baru dimulai 24 Desember 2026:
+   hari sebelum itu tidak dihitung pengurangan maupun bonusnya (termasuk
+   bonus penjualan dan streak), semua marketing mulai 100 poin. Januari
+   2027 dan seterusnya normal dari tanggal 1.
    Bonus: penjualan ACC/Lunas +10 per unit bulan ini; streak 7 hari
    berturut-turut semua tugas lengkap +10 (sekali per bulan). Skor akhir
    dibatasi 0-120. Jumlah konten memakai yang terbesar antara angka
@@ -3403,8 +3407,14 @@ function scoreLabel(score){
   if (score >= 60) return { text: "Perlu Perhatian", cls: "sy" };
   return { text: "Kurang Disiplin", cls: "sr" };
 }
+function scoreStartDay(ym){ return ym === "2026-12" ? 24 : 1; }
+function scoreStartNote(ym){
+  var sd = scoreStartDay(ym);
+  return sd > 1 ? "Dihitung mulai " + sd + " " + fullMonthLabel(ym) : "";
+}
 function scoreFor(m){
   var ym = ymOf(0), t = todayStr(), todayD = new Date().getDate();
+  var startDay = scoreStartDay(ym);
   var mid = String(m.id);
   var kontenByDay = {}, liveByDay = {}, prByDay = {};
   (LIVE.logs || []).forEach(function(l){
@@ -3430,7 +3440,7 @@ function scoreFor(m){
   }
   var missKonten = 0, missProspek = 0, missLive = 0;
   var run = 0, bestRun = 0;
-  for (var d = 1; d < todayD; d++){
+  for (var d = startDay; d < todayD; d++){
     var ds = ym + "-" + pad2(d), st = dayOk(ds);
     if (st.konten < 3) missKonten++;
     if (st.prospek < 1) missProspek++;
@@ -3440,10 +3450,11 @@ function scoreFor(m){
   }
   var today = dayOk(t);
   var todayComplete = today.konten >= 3 && today.prospek >= 1 && today.live;
-  if (todayComplete && run + 1 > bestRun) bestRun = run + 1;
+  if (todayD >= startDay && todayComplete && run + 1 > bestRun) bestRun = run + 1;
   var unitBonus = (LIVE.sales || []).filter(function(s){
     if (String(s.mid) !== mid) return false;
     if (String(s.date || "").slice(0, 10).indexOf(ym) !== 0) return false;
+    if (parseInt(String(s.date || "").slice(8, 10), 10) < startDay) return false;
     var st2 = saleStatus(s);
     return st2 === "ACC" || st2 === "Lunas";
   }).length;
@@ -3456,7 +3467,8 @@ function scoreFor(m){
     missKonten: missKonten, missProspek: missProspek, missLive: missLive,
     deduct: deduct, unitBonus: unitBonus, bonusSales: bonusSales,
     bestRun: bestRun, bonusStreak: bonusStreak,
-    today: today, todayComplete: todayComplete, pastDays: Math.max(0, todayD - 1) };
+    today: today, todayComplete: todayComplete, startDay: startDay,
+    started: todayD >= startDay, pastDays: Math.max(0, todayD - startDay) };
 }
 function scoreAll(){
   var list = (LIVE.mk || []).map(scoreFor);
@@ -3471,6 +3483,8 @@ function scoreAll(){
   return list;
 }
 function scoreTodayChips(x){
+  if (!x.started) return '<div class="score-today"><span class="score-chip">' +
+    scoreStartNote(ymOf(0)) + " &middot; semua mulai 100 poin</span></div>";
   var td = x.today;
   return '<div class="score-today">' +
     '<span class="score-chip ' + (td.konten >= 3 ? "ok" : "no") + '">Hari ini &middot; Konten ' + td.konten + "/3" + (td.konten >= 3 ? " &#10003;" : "") + "</span>" +
@@ -3490,7 +3504,9 @@ function scoreDetailLine(x){
   return '<div class="score-detail">' + parts.join(" &middot; ") + "</div>";
 }
 function scoreRulesHtml(){
+  var note = scoreStartNote(ymOf(0));
   return '<div class="score-rules"><b>Cara hitung (bulan berjalan, mulai 100 poin):</b> ' +
+    (note ? "<b>" + note + "</b> &mdash; hari sebelum itu tidak dihitung pengurangan maupun bonusnya; " : "") +
     "hari yang sudah lewat &mdash; konten TikTok kurang dari 3 <b>&minus;5</b>, tidak ada prospek baru <b>&minus;3</b>, " +
     "tidak ada laporan live <b>&minus;2</b>. Tugas hari ini belum mengurangi poin sampai hari berganti. " +
     "Bonus: penjualan <b>ACC/Lunas +10</b> per unit, streak 7 hari berturut-turut semua tugas lengkap <b>+10</b>. " +
@@ -3510,7 +3526,8 @@ function buildScorePanel(){
   }).join("");
   return '<div class="mk-card"><h3>Scoring Kedisiplinan &mdash; ' + fml + "</h3>" +
     '<p class="mk-sub">Peringkat kedisiplinan marketing dari log konten, prospek, live, dan penjualan bulan ini. ' +
-    "Pengurangan hanya dari hari yang sudah lewat; status hari ini masih berjalan.</p>" +
+    "Pengurangan hanya dari hari yang sudah lewat; status hari ini masih berjalan." +
+    (scoreStartNote(ymOf(0)) ? " <b>" + scoreStartNote(ymOf(0)) + ".</b> Hari sebelum itu tidak dihitung, semua mulai 100." : "") + "</p>" +
     (rows || '<p class="mk-empty">Belum ada data marketing.</p>') + scoreRulesHtml() + "</div>";
 }
 function buildMyScoreCard(){
@@ -3531,12 +3548,15 @@ function buildMyScoreCard(){
       mine.bonusStreak ? "+10" : "0", mine.bonusStreak ? "plus" : "") +
     (mine.raw !== mine.score ? line("Dibatasi rentang 0&ndash;120", String(mine.score)) : "");
   return '<div class="mk-card"><h3>Scoring Kedisiplinan Saya &mdash; ' + fml + "</h3>" +
+    (scoreStartNote(ymOf(0)) ? '<p class="mk-sub"><b>' + scoreStartNote(ymOf(0)) + ".</b> Hari sebelum itu tidak dihitung, semua mulai 100.</p>" : "") +
     '<div class="score-mine"><div><div class="score-big ' + mine.label.cls + '">' + mine.score + "<small>poin</small></div>" +
     '<div style="margin-top:9px"><span class="score-pill ' + mine.label.cls + '">' + mine.label.text + "</span></div>" +
     '<p class="mk-sub" style="margin-top:9px">Peringkat <b>#' + mine.rank + "</b> dari " + mine.total + " marketing</p></div>" +
     '<div><div class="score-bar" style="max-width:none;margin-top:2px"><i class="' + mine.label.cls + '" style="width:' + Math.round(mine.score / 120 * 100) + '%"></i></div>' +
     '<div class="score-lines">' + lines + "</div>" + scoreTodayChips(mine) +
-    '<p class="mk-sub" style="margin-top:8px">Tugas hari ini belum mengurangi poin &mdash; lengkapi sebelum hari berganti supaya skor tidak turun besok.</p>' +
+    '<p class="mk-sub" style="margin-top:8px">' + (mine.started
+      ? "Tugas hari ini belum mengurangi poin &mdash; lengkapi sebelum hari berganti supaya skor tidak turun besok."
+      : "Hari ini belum dihitung &mdash; penghitungan mulai " + mine.startDay + " " + fml + ", semua mulai 100 poin.") + "</p>" +
     "</div></div>" + scoreRulesHtml() + "</div>";
 }
 

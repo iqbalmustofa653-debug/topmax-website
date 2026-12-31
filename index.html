@@ -674,6 +674,22 @@
   .spec-t td{font-weight:800}
   .car-detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
   .car-detail-actions .btn{flex:1;justify-content:center;text-align:center}
+  .kat-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .kat-chip{font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink-3);background:var(--surface-2)}
+  .kat-chip.on{background:#e6f6ec;border-color:#9fd8b4;color:#146c2e}
+  .kat-pajak{font-size:13px;margin-top:5px;color:var(--ink-2)}
+  .kat-pajak b{color:var(--ink)}
+  .kat-pajak.warn{color:#8a6100}.kat-pajak.warn b{color:#8a6100}
+  .kat-pajak.danger{color:#b42318}.kat-pajak.danger b{color:#b42318}
+  .kat-checks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 14px;margin:4px 0 6px}
+  .kat-check{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:700;cursor:pointer}
+  .kat-check input{width:19px;height:19px;accent-color:#146c2e;flex:none}
+  @media (max-width:640px){.kat-checks{grid-template-columns:repeat(2,1fr)}}
+  .pajak-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+  .pajak-row:last-child{border-bottom:0}
+  .pajak-tag{font-size:12px;font-weight:900;padding:3px 10px;border-radius:999px;white-space:nowrap}
+  .pajak-tag.warn{background:#fdf0d3;color:#8a6100;border:1px solid #e8a812}
+  .pajak-tag.danger{background:#fdecea;color:#b42318;border:1px solid #f3b3ad}
   @media (max-width:640px){.kat-row{flex-wrap:wrap}.kat-thumb{width:76px;height:57px}.kat-actions{width:100%}}
   /* ---------- Supervisor & Pengajuan ---------- */
   .sv-badge{display:inline-block;vertical-align:2px;background:var(--gold);color:#171106;font-size:9.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-left:7px;font-family:"Archivo",sans-serif}
@@ -4116,7 +4132,7 @@ function buildOwnerHome(){
     affiliate: affCard
   };
   var owNav = roomNav([["target","Target"],["konten","Konten"],["live","Live"],["affiliate","Affiliate"]], ownerRoom, "oroom");
-  return bukuBanner + poBanner + propBanner + buildRulesCard() + buildReportCard() + owNav + (owRooms[ownerRoom] || owRooms.target);
+  return bukuBanner + poBanner + propBanner + buildPajakPanel() + buildRulesCard() + buildReportCard() + owNav + (owRooms[ownerRoom] || owRooms.target);
 }
 
 /* ================= DOWNLOAD LAPORAN (owner & supervisor) =================
@@ -4190,7 +4206,7 @@ function buildReportCard(){
     return '<button type="button" class="' + (repPeriod === o[0] ? "on" : "") + '" data-act="repPeriod" data-arg="' + o[0] + '" aria-pressed="' + (repPeriod === o[0] ? "true" : "false") + '">' + o[1] + "</button>";
   }).join("");
   return '<div class="rep-card"><h3>' + icoDl + ' Download Laporan</h3>' +
-    '<p class="rep-sub">File Excel berisi ringkasan, capaian per marketing, rincian penjualan, prospek &amp; pre order, pembukuan 5 buku (Marketing, Driver, Cat, Salon, Showroom — termasuk saldo awal, penjualan closing otomatis, dan laba per unit), aktivitas konten TikTok, dan laporan live pada periode terpilih.</p>' +
+    '<p class="rep-sub">File Excel berisi ringkasan, capaian per marketing, rincian penjualan, prospek &amp; pre order, pembukuan 5 buku (Marketing, Driver, Cat, Salon, Showroom — termasuk saldo awal, penjualan closing otomatis, dan laba per unit), aktivitas konten TikTok, laporan live pada periode terpilih, dan katalog unit beserta kelengkapan surat &amp; pajak STNK.</p>' +
     '<div class="rep-seg" role="group" aria-label="Pilihan periode laporan">' + seg + "</div>" +
     '<div class="rep-row"><div class="rep-f"><label for="rep-date" id="rep-date-label">' + repDateLabel() + '</label>' +
     '<input class="rep-date" id="rep-date" type="date" value="' + repDateVal() + '" /></div>' +
@@ -4832,6 +4848,32 @@ function buildReportFile(period, dateStr){
       merges: lvTitle.merges.concat(["A" + lvTotalRow + ":C" + lvTotalRow],
         d.liveRows.length ? [] : ["A" + lvFirst + ":G" + lvFirst]) });
 
+  /* --- Katalog & Kelengkapan Surat (keadaan stok saat laporan dibuat) --- */
+  var ktHead = ["Nama Mobil", "Tahun", "Transmisi", "Warna", "Plat Nomor", "Harga (Rp)", "KM", "Status", "BPKB", "STNK", "Faktur", "Kunci Serep", "Buku Servis", "Buku Manual", "Pajak STNK", "Sisa Hari Pajak"];
+  var ktTitle = titleRows("Katalog & Kelengkapan Surat — keadaan stok saat laporan dibuat", ktHead.length,
+    "Centang = surat/kelengkapan ada. Sisa hari pajak negatif berarti pajak STNK sudah lewat.");
+  var ktRows = ktTitle.rows.concat([headerRow(ktHead)]);
+  var ktFirst = ktRows.length + 1;
+  var ktList = (LIVE && Array.isArray(LIVE.katalog)) ? LIVE.katalog : [];
+  ktList.forEach(function(c){
+    var days = pajakDays(c);
+    function chk(v){ return { v: suratOn(v) ? "\u2713" : "\u2715", s: suratOn(v) ? XS.good : XS.center }; }
+    ktRows.push([
+      { v: c.name || "—", s: XS.text }, { v: c.year || "—", s: XS.center },
+      { v: c.trans || "—", s: XS.center }, { v: c.color || "—", s: XS.text },
+      { v: c.plate || "—", s: XS.center }, { v: +c.price || 0, s: XS.money },
+      { v: String(c.km == null ? "-" : c.km), s: XS.center }, { v: c.status || "—", s: XS.center },
+      chk(c.bpkb), chk(c.stnk), chk(c.faktur), chk(c.kunciSerep), chk(c.bukuServis), chk(c.bukuManual),
+      { v: c.pajakStnk ? fmtDateFull(String(c.pajakStnk).slice(0,10)) : "—", s: days !== null && days <= 7 ? XS.bad : XS.center },
+      { v: days === null ? "—" : days, s: days !== null && days <= 7 ? XS.bad : XS.center }
+    ]);
+  });
+  if (!ktList.length) ktRows.push(emptyRow("Belum ada data katalog.", ktHead.length));
+  var sheetKatalog = xlsxSheet(ktRows, [30, 9, 13, 14, 15, 17, 13, 12, 9, 9, 9, 12, 12, 13, 17, 14],
+    { freeze: ktTitle.rows.length + 1,
+      filter: ktList.length ? "A" + (ktFirst - 1) + ":P" + (ktFirst + ktList.length - 1) : "",
+      merges: ktTitle.merges.concat(ktList.length ? [] : ["A" + ktFirst + ":P" + ktFirst]) });
+
   var sheets = [
     { name: "Ringkasan", xml: sheetRingkasan },
     { name: "Per Marketing", xml: sheetMk },
@@ -4840,7 +4882,8 @@ function buildReportFile(period, dateStr){
     { name: "Pre Order", xml: sheetPo },
     { name: "Pembukuan", xml: sheetBuku },
     { name: "Konten TikTok", xml: sheetKonten },
-    { name: "Live", xml: sheetLive }
+    { name: "Live", xml: sheetLive },
+    { name: "Katalog & Surat", xml: sheetKatalog }
   ];
   var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
@@ -5119,7 +5162,56 @@ function decideProposal(id, ok, btn){
    browser (maks lebar 1200px, JPEG ~0.82) lalu diupload lewat
    uploadCarPhoto; nilai photo hasil upload dikirim ke addCar/updCar. */
 var katEditId = null, katPhotoB64 = null, katPhotoPrev = "", katDelId = null, katBusy = false;
-function katBlank(){ return { name:"", year:"", trans:"Manual", color:"", plate:"", price:"", km:"-", status:"Tersedia", photo:"" }; }
+function katBlank(){ return { name:"", year:"", trans:"Manual", color:"", plate:"", price:"", km:"-", status:"Tersedia", photo:"", bpkb:false, stnk:false, faktur:false, kunciSerep:false, bukuServis:false, bukuManual:false, pajakStnk:"" }; }
+/* Kelengkapan surat per unit (internal owner/supervisor, tidak tampil di
+   website publik) + tanggal pajak STNK untuk pengingat. */
+var SURAT_FIELDS = [["bpkb","BPKB"],["stnk","STNK"],["faktur","Faktur"],["kunciSerep","Kunci Serep"],["bukuServis","Buku Servis"],["bukuManual","Buku Manual"]];
+function suratOn(v){ return v === true || v === 1 || v === "1"; }
+function suratChips(c){
+  return '<div class="kat-chips">' + SURAT_FIELDS.map(function(f){
+    var on = suratOn(c[f[0]]);
+    return '<span class="kat-chip' + (on ? " on" : "") + '">' + (on ? "\u2713 " : "\u2715 ") + f[1] + "</span>";
+  }).join("") + "</div>";
+}
+function pajakDays(c){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String((c && c.pajakStnk) || "").slice(0, 10));
+  if (!m) return null;
+  var t = new Date(); t.setHours(0,0,0,0);
+  var d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return Math.round((d - t) / 86400000);
+}
+function pajakLabel(days){
+  if (days < 0) return "lewat " + Math.abs(days) + " hari";
+  if (days === 0) return "jatuh tempo hari ini";
+  return days + " hari lagi";
+}
+function pajakLine(c){
+  var days = pajakDays(c);
+  if (days === null) return "";
+  var cls = days <= 7 ? " danger" : (days <= 30 ? " warn" : "");
+  return '<div class="kat-pajak' + cls + '">Pajak STNK: <b>' + escHtml(fmtDate(String(c.pajakStnk).slice(0,10))) + "</b> (" + pajakLabel(days) + ")</div>";
+}
+function pajakDueList(){
+  var list = (LIVE && Array.isArray(LIVE.katalog)) ? LIVE.katalog : [];
+  return list.filter(function(c){ return c.status !== "Terjual"; })
+    .map(function(c){ return { c: c, days: pajakDays(c) }; })
+    .filter(function(x){ return x.days !== null && x.days <= 30; })
+    .sort(function(a, b){ return a.days - b.days; });
+}
+function buildPajakPanel(){
+  if (!isOwner() && !isSv()) return "";
+  var due = pajakDueList();
+  if (!due.length) return "";
+  var rows = due.map(function(x){
+    var c = x.c, danger = x.days <= 7;
+    return '<div class="pajak-row"><span><b>' + escHtml(c.name) + (c.year ? " " + escHtml(c.year) : "") + "</b>" +
+      (c.plate ? " &middot; Plat " + escHtml(c.plate) : "") +
+      ' &middot; pajak STNK <b>' + escHtml(fmtDate(String(c.pajakStnk).slice(0,10))) + '</b></span>' +
+      '<span class="pajak-tag ' + (danger ? "danger" : "warn") + '">' + pajakLabel(x.days) + "</span></div>";
+  }).join("");
+  return '<div class="panel" style="margin-bottom:16px"><h3>Pengingat Pajak STNK</h3>' +
+    '<p class="p-sub">Unit yang pajak STNK-nya jatuh tempo dalam 30 hari atau sudah lewat. Urus sebelum unit dijual.</p>' + rows + "</div>";
+}
 var katForm = katBlank();
 function katReset(){ katEditId = null; katPhotoB64 = null; katPhotoPrev = ""; katForm = katBlank(); }
 function katScrollForm(){ var p = el("kat-form-panel"); if (p) p.scrollIntoView({ behavior:"smooth", block:"start" }); }
@@ -5144,6 +5236,7 @@ function buildKatalog(){
         '<div class="kat-meta">' + escHtml(c.trans || "-") + " &middot; " + escHtml(c.color || "-") + " &middot; " + escHtml(kmLabel(c.km)) +
         (c.plate ? " &middot; Plat " + escHtml(c.plate) : "") + "</div>" +
         '<div class="kat-price">' + rp(+c.price || 0) + ' <span class="nego-tag">NEGO</span></div>' +
+        suratChips(c) + pajakLine(c) +
         (c.slug ? '<div class="kat-meta">Halaman detail: /mobil/' + escHtml(c.slug) + "/</div>" : "") +
         "</div>" +
         '<div class="kat-actions"><button class="btn btn-ghost btn-sm" type="button" data-act="katEdit" data-arg="' + escHtml(c.id) + '">Ubah</button>' +
@@ -5155,7 +5248,7 @@ function buildKatalog(){
   var statusOpts = ["Tersedia", "Booked", "Terjual"];
   function opts(list2, cur){ return list2.map(function(o){ return '<option value="' + escHtml(o) + '"' + (o === cur ? " selected" : "") + ">" + escHtml(o) + "</option>"; }).join(""); }
   var editing = katEditId != null;
-  return '<div style="height:20px"></div>' + note +
+  return '<div style="height:20px"></div>' + note + buildPajakPanel() +
     '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">' +
     '<div><h3>Kelola Katalog</h3><p class="p-sub" style="margin-bottom:0">Mobil di daftar ini tampil di Beranda, halaman Katalog, dan pilihan Simulasi Kredit. Status <b>Terjual</b> menyembunyikan mobil dari website publik.</p></div>' +
     '<button class="btn btn-gold btn-sm" type="button" data-act="katAdd">+ Tambah Mobil</button></div>' +
@@ -5171,6 +5264,12 @@ function buildKatalog(){
     '<div class="field"><label for="kat-price">Harga (Rp)</label><input type="text" id="kat-price" required inputmode="numeric" placeholder="mis. 150.000.000" value="' + escHtml(katPriceFmt(katForm.price)) + '" /><div class="hint">Tampil di website dengan label NEGO.</div></div>' +
     '<div class="field"><label for="kat-km">Kilometer (KM)</label><input type="text" id="kat-km" placeholder="mis. 45.000 — atau - bila tidak tahu" value="' + escHtml(katForm.km) + '" /></div>' +
     '<div class="field"><label for="kat-status">Status</label><select id="kat-status">' + opts(statusOpts, katForm.status) + "</select></div>" +
+    '<div class="field" style="grid-column:1/-1"><label>Kelengkapan Surat</label><div class="kat-checks">' +
+    SURAT_FIELDS.map(function(f){
+      return '<label class="kat-check"><input type="checkbox" id="kat-' + f[0] + '"' + (katForm[f[0]] ? " checked" : "") + " /> " + f[1] + "</label>";
+    }).join("") +
+    '</div><div class="hint">Centang yang ada. Data internal showroom, tidak tampil di website publik.</div></div>' +
+    '<div class="field"><label for="kat-pajakStnk">Tanggal Pajak STNK</label><input type="date" id="kat-pajakStnk" value="' + escHtml(katForm.pajakStnk || "") + '" /><div class="hint">Boleh dikosongkan. Bila diisi, unit muncul di Pengingat Pajak STNK saat jatuh tempo dalam 30 hari.</div></div>' +
     '<div class="field"><label for="kat-photo">Foto Mobil</label><input type="file" id="kat-photo" accept="image/*" />' +
     '<div class="hint" id="kat-photo-info">' + (editing && katForm.photo && !katPhotoB64 ? "Foto saat ini tetap dipakai bila tidak memilih foto baru. " : "") + "Foto otomatis dikompres (maks lebar 1200px) sebelum diupload.</div>" +
     '<img class="kat-photo-prev' + (katPhotoPrev ? "" : " hidden") + '" id="kat-photo-prev" src="' + escHtml(katPhotoPrev) + '" alt="Pratinjau foto mobil" data-fallback="' + ASSET_BASE + 'assets/logo.webp" /></div>' +
@@ -5189,6 +5288,11 @@ function wireKatalog(){
   }
   bind("kat-name", "name"); bind("kat-year", "year"); bind("kat-trans", "trans");
   bind("kat-color", "color"); bind("kat-plate", "plate"); bind("kat-km", "km"); bind("kat-status", "status");
+  bind("kat-pajakStnk", "pajakStnk");
+  SURAT_FIELDS.forEach(function(f){
+    var n = el("kat-" + f[0]); if (!n) return;
+    n.addEventListener("change", function(){ katForm[f[0]] = n.checked; });
+  });
   var price = el("kat-price");
   price.addEventListener("input", function(){
     var digits = price.value.replace(/\D/g, "");
@@ -5258,7 +5362,10 @@ function katSave(){
     var payload = {
       name: name, year: year, trans: katForm.trans, color: String(katForm.color || "").trim(),
       plate: String(katForm.plate || "").trim(),
-      price: price, km: String(katForm.km || "").trim() || "-", status: katForm.status, photo: photoId
+      price: price, km: String(katForm.km || "").trim() || "-", status: katForm.status, photo: photoId,
+      bpkb: katForm.bpkb ? "1" : "0", stnk: katForm.stnk ? "1" : "0", faktur: katForm.faktur ? "1" : "0",
+      kunciSerep: katForm.kunciSerep ? "1" : "0", bukuServis: katForm.bukuServis ? "1" : "0",
+      bukuManual: katForm.bukuManual ? "1" : "0", pajakStnk: String(katForm.pajakStnk || "").slice(0, 10)
     };
     if (editing) payload.id = katEditId;
     return api(editing ? "updCar" : "addCar", payload).then(function(res){
@@ -5304,7 +5411,10 @@ function katEdit(id){
   katForm = {
     name: c.name || "", year: c.year || "", trans: c.trans || "Manual", color: c.color || "", plate: c.plate || "",
     price: String(+c.price || ""), km: (c.km == null || c.km === "") ? "-" : String(c.km),
-    status: c.status === "Ready" ? "Tersedia" : (c.status || "Tersedia"), photo: c.photo || ""
+    status: c.status === "Ready" ? "Tersedia" : (c.status || "Tersedia"), photo: c.photo || "",
+    bpkb: suratOn(c.bpkb), stnk: suratOn(c.stnk), faktur: suratOn(c.faktur),
+    kunciSerep: suratOn(c.kunciSerep), bukuServis: suratOn(c.bukuServis), bukuManual: suratOn(c.bukuManual),
+    pajakStnk: String(c.pajakStnk || "").slice(0, 10)
   };
   renderDash();
   katScrollForm();

@@ -909,6 +909,7 @@
     .topbar .btn-login{padding:10px 14px;font-size:14px}
   }
   .sec-more{text-align:center;margin-top:34px}
+  .btn-lg{padding:14px 36px;font-size:16px;border-radius:12px;min-width:280px;min-height:3.25rem}
   .grid-art{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
   .art-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
   .art-card .art-photo{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--surface-2)}
@@ -1018,7 +1019,7 @@
         </div>
       </div>
       <div class="grid-cars" id="car-grid"></div>
-      <div class="sec-more"><a class="btn btn-gold" href="katalog/">Lihat Semua Katalog</a></div>
+      <div class="sec-more"><a class="btn btn-gold btn-lg" id="katalog-more-btn" href="katalog/">Lihat Semua Katalog</a></div>
     </div>
   </section>
 
@@ -1601,12 +1602,26 @@ function statusLabel(c){
   if (/^(ready|tersedia)$/i.test(s)) return "Tersedia";
   return s || "Tersedia";
 }
+/* Beranda hanya menampilkan 8 unit pertama (2 baris di desktop) supaya
+   halaman tidak penuh katalog; sisanya di halaman /katalog/ lewat tombol
+   "Lihat Semua Katalog". Urutan mengikuti urutan API apa adanya (API publik
+   tidak mengirim tanggal masuk unit). Filter/pencarian Beranda ikut dibatasi
+   8 hasil pertama. */
+var BERANDA_MAX = 8;
+function updateKatalogBtn(){
+  var b = el("katalog-more-btn");
+  if (!b) return;
+  b.textContent = (PUB_CARS && PUB_CARS.length > BERANDA_MAX)
+    ? "Lihat Semua Katalog (" + PUB_CARS.length + " unit)"
+    : "Lihat Semua Katalog";
+}
 function renderCars(){
   var grid = el("car-grid");
+  updateKatalogBtn();
   var list = publicCars().filter(function(c){
     var hay = (c.name + " " + c.year + " " + c.trans + " " + c.color + " " + (c.plate || "")).toLowerCase();
     return carMatchesFilter(c) && (!curSearch || hay.indexOf(curSearch) >= 0);
-  });
+  }).slice(0, BERANDA_MAX);
   if (!list.length){
     grid.innerHTML = '<div class="empty-note">Tidak ada mobil yang cocok dengan pencarian ini. Coba kata kunci atau kategori lain.</div>';
     return;
